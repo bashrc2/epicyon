@@ -1,0 +1,9 @@
+{
+    "name": "Advertisement",
+    "warning": "Advertisement",
+    "description": "Posts which contain advertising",
+    "words": [],
+    "hashtags": [
+        "ad", "advert", "advertisement"
+    ]
+}
