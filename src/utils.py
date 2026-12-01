@@ -4362,7 +4362,9 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         '/graphiql', '/requirements', '/xrpc', '/poco', '/relay',
         '/js', '/mix-manifest', '/pom.', '/sitemap', '/vercel',
         '/Cakefile', '/Guardfile', '/db/', '/data/', '/bower',
-        '/azure', '/aws', '/postman'
+        '/azure', '/aws', '/postman', '/billing', '/tasks',
+        '/upgrade', '/portal', '/backpack', '/dashboard', '/pulse',
+        '/order'
     )
     if string_starts_with(path_lower, bad_starts):
         return True
