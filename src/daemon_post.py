@@ -387,9 +387,11 @@ def daemon_http_post(self) -> None:
 
     # POST to login screen, containing credentials
     login_paths: list[str] = (
-        '/login', '/signin', '/signup', '/register', '/join', '/create',
+        '/login', '/signin', '/signup', '/signon', '/register',
+        '/join', '/create', '/subscription', '/subscribe',
         '/account/register', '/account/join', '/account/create',
-        '/account/login', '/account/signin', '/account/signup'
+        '/account/login', '/account/signin', '/account/signup',
+        '/account/signon', '/account/subscribe'
     )
     if string_starts_with(self.path, login_paths):
         post_login_screen(self, calling_domain, cookie,

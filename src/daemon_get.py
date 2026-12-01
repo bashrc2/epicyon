@@ -2740,7 +2740,11 @@ def daemon_http_get(self) -> None:
         self.path = self.path.replace('/welcome_final', '')
 
     # if not authorized then show the login screen
-    if html_getreq and self.path not in ('/login', '/signin') and \
+    login_paths: list[str] = (
+        '/login', '/signin', '/signup', '/signon', '/subscription',
+        '/subscribe'
+    )
+    if html_getreq and self.path not in login_paths and \
        not is_image_file(self.path) and \
        self.path != '/' and \
        not self.path.startswith('/.well-known/protocol-handler') and \
@@ -6523,8 +6527,11 @@ def _permitted_crawler_path(path: str) -> bool:
     """Is the given path permitted to be crawled by a search engine?
     this should only allow through basic information, such as nodeinfo
     """
-    if path in ('/', '/about', '/info', '/login', '/signin') or \
-       path.startswith('/blog/'):
+    permitted_paths: list[str] = (
+        '/', '/about', '/info', '/login', '/signin', '/signup',
+        '/signon', '/subscription', '/subscribe'
+    )
+    if path in permitted_paths or path.startswith('/blog/'):
         return True
     return False
 
