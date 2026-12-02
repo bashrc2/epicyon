@@ -4347,29 +4347,35 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         if contains_ipv4_address(path_lower):
             return True
 
-    bad_starts: list[str] = (
-        '/fire', '/comp', '/sugar', '/_', '/?rest', '/?cb=',
-        '/serv', '/pack', '/open', '/swagger',
-        '/friend', '/upload', '/word', '/build',
-        '/ads', '/dock', '/jenk', '/actuator',
-        '/php', '/sym', '/secret', '/metric',
-        '/server', '/storage', '/lite', '/teles', '/oai',
-        '/key', '/go', '/gcp', '/sa.', '/web',
-        '/id_', '/proc', '/horizon', '/gem', '/yarn',
-        '/pip', '/make', '/rake', '/gulp', '/rail', '/mcp',
-        '/cap', '/ans', '/vagrant', '/brew', '/oauth',
-        '/dir', '/ts', '/ang', '/change',
-        '/req', '/xrpc', '/poco', '/relay',
-        '/js', '/mix', '/pom.', '/site', '/vercel',
-        '/cake', '/guard', '/db/', '/data/', '/bower',
-        '/azure', '/aws', '/postman', '/bill', '/task',
-        '/upgrade', '/portal', '/back', '/dash', '/pulse',
-        '/order', '/claude', '/agent', '/readme', '/console',
-        '/graph', '/prod', '/shop', '/work', '/cart', '/panel',
-        '/plan', '/pay', '/wish', '/check', '/nov', '/home',
-        '/fil', '/live', '/admin/', '/two', '/for'
+    # use an allowlist of expected path beginnings, otherwhise
+    # it becomes a whack-a-mole
+    permitted_paths: list[str] = (
+        '/', '/@', '/about', '/info', '/login', '/signin', '/signup',
+        '/signon', '/subscription', '/subscribe', '/users/',
+        '/actor', '/api/v1/', '/api/v2/', '/health', '/status',
+        '/robots.txt', '/.well-known/', '/nodeinfo', '/trust.txt',
+        '/logout', '/music', '/nowplaying', '/manifest.json',
+        '/browserconfig.xml', '/favicons/', '/bots.txt', '/catalog',
+        '/wantedItems', '/fonts/', '/sharedinbox', '/categories.xml',
+        '/newswire.xml', '/blog/', '/blogs/', '/terms',
+        '/about', '/info', '/specification', '/protocol', '/activitypub',
+        '/manual', '/usermanual', '/userguide',
+        '/logo72.png', '/logo96.png', '/logo128.png',
+        '/logo144.png', '/logo150.png', '/logo192.png',
+        '/logo256.png', '/logo512.png',
+        '/apple-touch-icon.png', '/favicon.ico',
+        '/screenshot1.jpg', '/screenshot2.jpg',
+        '/login.', '/qrcode.png', '/qrcode_lxmf.png',
+        '/qrcode_ricochet.png', '/qrcode_enigma.png',
+        '/qrcode_briar.png', '/defaultprofilebackground',
+        '/emoji/', '/system/media_attachments/files/', '/media/'
+        '/ontologies/', '/data/', '/sharefiles/',
+        '/icons/', '/activitypub-tutorial-',
+        '/manual-', '/helpimages/', '/avatars/', '/tags/',
+        '/labels/', '/tagmaps/', '/security.txt', '/config.json',
+        '/accounts/', '/inbox', '/calendars/', '/members/'
     )
-    if string_starts_with(path_lower, bad_starts):
+    if not string_starts_with(path_lower, permitted_paths):
         return True
 
     return False
