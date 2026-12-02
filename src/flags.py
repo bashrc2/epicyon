@@ -276,7 +276,8 @@ def is_public_post(post_json_object: {}) -> bool:
                recipient == 'Public':
                 return True
     elif isinstance(post_json_object['object']['to'], str):
-        if post_json_object['object']['to'].endswith('#Public'):
+        if post_json_object['object']['to'].endswith('#Public') or \
+           post_json_object['object']['to'].endswith('as:Public'):
             return True
     return False
 
@@ -333,7 +334,8 @@ def is_unlisted_post(post_json_object: {}) -> bool:
                recipient == 'Public':
                 return True
     elif isinstance(post_json_object['object']['cc'], str):
-        if post_json_object['object']['cc'].endswith('#Public'):
+        if post_json_object['object']['cc'].endswith('#Public') or \
+           post_json_object['object']['cc'].endswith('as:Public'):
             return True
     return False
 

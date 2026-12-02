@@ -741,7 +741,8 @@ def disallow_announce(content: str, attachment: [], capabilities: {}) -> bool:
     if capabilities:
         if 'announce' in capabilities:
             if isinstance(capabilities['announce'], str):
-                if not capabilities['announce'].endswith('#Public'):
+                if not capabilities['announce'].endswith('#Public') and \
+                   not capabilities['announce'].endswith('as:Public'):
                     # TODO handle non-public announce permissions
                     print('CAPABILITIES: announce ' + capabilities['announce'])
                     return True

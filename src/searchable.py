@@ -216,7 +216,8 @@ def search_box_posts(base_dir: str, nickname: str, domain: str,
                         searchable_by = searchable_by.split("'")[1]
                     else:
                         continue
-                    if '#Public' not in searchable_by:
+                    if '#Public' not in searchable_by and \
+                       'as:Public' not in searchable_by:
                         if '/followers' in searchable_by and \
                            following_list:
                             if not _actor_in_searchable_by(searchable_by,

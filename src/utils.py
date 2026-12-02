@@ -2308,7 +2308,8 @@ def is_dm(post_json_object: {}) -> bool:
                 if to_address.endswith('followers'):
                     return False
         elif isinstance(post_json_object['object'][field_name], str):
-            if post_json_object['object'][field_name].endswith('#Public'):
+            if post_json_object['object'][field_name].endswith('#Public') or \
+               post_json_object['object'][field_name].endswith('as:Public'):
                 return False
     return True
 
@@ -4495,10 +4496,12 @@ def account_is_indexable(actor_json: {}) -> bool:
     if isinstance(actor_json['indexable'], bool):
         return actor_json['indexable']
     if isinstance(actor_json['indexable'], list):
-        if '#Public' in str(actor_json['indexable']):
+        if '#Public' in str(actor_json['indexable']) or \
+           'as:Public' in str(actor_json['indexable']):
             return True
     elif isinstance(actor_json['indexable'], str):
-        if '#Public' in actor_json['indexable']:
+        if '#Public' in actor_json['indexable'] or \
+           'as:Public' in actor_json['indexable']:
             return True
     return False
 

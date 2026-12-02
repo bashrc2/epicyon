@@ -1329,11 +1329,13 @@ def _inbox_update_calendar_from_tag(base_dir: str, handle: str,
             for to_str in to_field:
                 if not isinstance(to_str, str):
                     continue
-                if to_str.endswith('#Public'):
+                if to_str.endswith('#Public') or \
+                   to_str.endswith('as:Public'):
                     is_public_event = True
                     break
         elif isinstance(to_field, str):
-            if to_field.endswith('#Public'):
+            if to_field.endswith('#Public') or \
+               to_field.endswith('as:Public'):
                 is_public_event = True
 
     if not receiving_calendar_events(base_dir,
@@ -1404,11 +1406,13 @@ def _inbox_update_calendar_from_event(base_dir: str, handle: str,
             for to_str in to_field:
                 if not isinstance(to_str, str):
                     continue
-                if to_str.endswith('#Public'):
+                if to_str.endswith('#Public') or \
+                   to_str.endswith('as:Public'):
                     is_public_event = True
                     break
         elif isinstance(to_field, str):
-            if to_field.endswith('#Public'):
+            if to_field.endswith('#Public') or \
+               to_field.endswith('as:Public'):
                 is_public_event = True
 
     if not receiving_calendar_events(base_dir,

@@ -185,6 +185,7 @@ def _reject_quote_request(message_json: {}, domain_full: str,
                 elif isinstance(instrument_dict['to'], list):
                     for receiver in instrument_dict['to']:
                         if '#Public' not in receiver and \
+                           'as:Public' not in receiver and \
                            '://' + domain_full + '/' in receiver:
                             receiving_actor = receiver
                             break

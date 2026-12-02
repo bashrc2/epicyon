@@ -4599,6 +4599,7 @@ def _add_post_string_to_timeline(post_str: str, boxname: str,
 
         if boxname == 'dm':
             if '#Public' in post_str or \
+               'as:Public' in post_str or \
                '/followers' in post_str:
                 return False
         elif boxname == 'tlreplies':
@@ -7153,7 +7154,8 @@ def json_post_allows_comments(post_json_object: {}) -> bool:
         if isinstance(reply_control, str):
             if reply_control == 'noreply':
                 return False
-            if not reply_control.endswith('#Public'):
+            if not reply_control.endswith('#Public') and \
+               not reply_control.endswith('as:Public'):
                 # TODO handle non-public reply permissions
                 print('CAPABILITIES: replies ' + str(reply_control))
                 return False
