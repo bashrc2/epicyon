@@ -95,7 +95,9 @@ def show_login_screen(path: str, authorized: bool,
         '/create', '/subscription', '/subscribe',
         '/account/register', '/account/join', '/account/create',
         '/account/login', '/account/signin', '/account/signon',
-        '/account/signup', '/account/subscription', '/account/subscribe'
+        '/account/signup', '/account/subscription', '/account/subscribe',
+        '/auth/register', '/auth/join', '/auth/create',
+        '/auth/login', '/auth/signin', '/auth/signon'
     )
     if string_starts_with(path, login_paths) or \
        (path == '/' and not authorized and not news_instance):

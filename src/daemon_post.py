@@ -391,7 +391,10 @@ def daemon_http_post(self) -> None:
         '/join', '/create', '/subscription', '/subscribe',
         '/account/register', '/account/join', '/account/create',
         '/account/login', '/account/signin', '/account/signup',
-        '/account/signon', '/account/subscribe'
+        '/account/signon', '/account/subscribe',
+        '/auth/register', '/auth/join', '/auth/create',
+        '/auth/login', '/auth/signin', '/auth/signup',
+        '/auth/signon'
     )
     if string_starts_with(self.path, login_paths):
         post_login_screen(self, calling_domain, cookie,
