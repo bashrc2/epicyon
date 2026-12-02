@@ -4326,7 +4326,7 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         '.save', '_log', '.pem', '.gradle', '.lock', '.rb', '.inc',
         '.aspx', '.asa', '.asax', '.kv', '.php7', '/graphql', '.sqlite',
         '.codekit', '.codekit3', '.prisma', '.cfg', '.sdb', '.ppk',
-        '%2eenv'
+        '%2eenv', '.action', '.jira'
     )
     if string_ends_with(path_lower, bad_endings):
         import_export: bool = False
@@ -4348,23 +4348,26 @@ def check_bad_path(path: str, allow_local_network_access: bool):
             return True
 
     bad_starts: list[str] = (
-        '/firebase', '/compose', '/sugar', '/_', '/?rest', '/?cb=',
-        '/service', '/package', '/open', '/swagger',
-        '/friend', '/upload', '/wordpress', '/build',
-        '/ads.txt', '/docker', '/jenkins', '/actuator',
-        '/php', '/symfony', '/secret', '/serverless', '/metrics',
-        '/server', '/storage', '/litellm', '/telescope', '/oai',
-        '/key', '/google', '/gcp', '/sa.', '/web',
-        '/id_', '/procfile', '/horizon', '/gemfile', '/yarn',
+        '/fire', '/comp', '/sugar', '/_', '/?rest', '/?cb=',
+        '/serv', '/pack', '/open', '/swagger',
+        '/friend', '/upload', '/word', '/build',
+        '/ads', '/dock', '/jenk', '/actuator',
+        '/php', '/sym', '/secret', '/metric',
+        '/server', '/storage', '/lite', '/teles', '/oai',
+        '/key', '/go', '/gcp', '/sa.', '/web',
+        '/id_', '/proc', '/horizon', '/gem', '/yarn',
         '/pip', '/make', '/rake', '/gulp', '/rail', '/mcp',
-        '/cap', '/ansible', '/vagrant', '/brew', '/oauth',
-        '/dir', '/tsconfig', '/angular', '/changelog',
-        '/graphiql', '/requirements', '/xrpc', '/poco', '/relay',
-        '/js', '/mix-manifest', '/pom.', '/sitemap', '/vercel',
-        '/Cakefile', '/Guardfile', '/db/', '/data/', '/bower',
-        '/azure', '/aws', '/postman', '/billing', '/tasks',
-        '/upgrade', '/portal', '/backpack', '/dashboard', '/pulse',
-        '/order'
+        '/cap', '/ans', '/vagrant', '/brew', '/oauth',
+        '/dir', '/ts', '/ang', '/change',
+        '/req', '/xrpc', '/poco', '/relay',
+        '/js', '/mix', '/pom.', '/site', '/vercel',
+        '/cake', '/guard', '/db/', '/data/', '/bower',
+        '/azure', '/aws', '/postman', '/bill', '/task',
+        '/upgrade', '/portal', '/back', '/dash', '/pulse',
+        '/order', '/claude', '/agent', '/readme', '/console',
+        '/graph', '/prod', '/shop', '/work', '/cart', '/panel',
+        '/plan', '/pay', '/wish', '/check', '/nov', '/home',
+        '/fil', '/live', '/admin/', '/two', '/for'
     )
     if string_starts_with(path_lower, bad_starts):
         return True
