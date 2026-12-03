@@ -315,6 +315,8 @@ class PubServerUnitTest(PubServer):
 
 class EpicyonServer(ThreadingHTTPServer):
     starting_daemon: bool = True
+    checking_path_get: bool = False
+    checking_path_post: bool = False
     hide_announces: dict = {}
     no_of_books: int = 0
     max_api_blocks: int = 32000

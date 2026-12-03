@@ -257,11 +257,17 @@ def daemon_http_get(self) -> None:
     """
     if self.server.starting_daemon:
         return
+    if self.server.checking_path_get:
+        http_503(self)
+        return
+    self.server.checking_path_get = True
     if check_bad_path(self.path,
                       self.server.allow_local_network_access):
         print('WARN: bad path GET ' + self.path)
         http_400(self)
+        self.server.checking_path_get = False
         return
+    self.server.checking_path_get = False
 
     health_paths: list[str] = (
         '/health', '/status', '/debug',

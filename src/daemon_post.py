@@ -164,11 +164,17 @@ def daemon_http_post(self) -> None:
     """
     if self.server.starting_daemon:
         return
+    if self.server.checking_path_post:
+        http_503(self)
+        return
+    self.server.checking_path_post = True
     if check_bad_path(self.path,
                       self.server.allow_local_network_access):
         print('WARN: bad path POST ' + self.path)
         http_400(self)
+        self.server.checking_path_post = False
         return
+    self.server.checking_path_post = False
 
     proxy_type = self.server.proxy_type
     postreq_start_time = time.time()
