@@ -164,9 +164,9 @@ def daemon_http_post(self) -> None:
     """
     if self.server.starting_daemon:
         return
-    if self.server.checking_path_post:
-        http_503(self)
-        return
+    # if self.server.checking_path_post:
+    #     http_503(self)
+    #     return
     curr_path_str: str = self.path
     self.server.checking_path_post = True
     if check_bad_path(curr_path_str,
