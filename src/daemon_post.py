@@ -167,10 +167,11 @@ def daemon_http_post(self) -> None:
     if self.server.checking_path_post:
         http_503(self)
         return
+    curr_path_str: str = self.path
     self.server.checking_path_post = True
-    if check_bad_path(self.path,
+    if check_bad_path(curr_path_str,
                       self.server.allow_local_network_access):
-        print('WARN: bad path POST ' + self.path)
+        print('WARN: bad path POST ' + curr_path_str)
         http_400(self)
         self.server.checking_path_post = False
         return
@@ -181,7 +182,7 @@ def daemon_http_post(self) -> None:
 
     if self.server.debug:
         print('DEBUG: POST to ' + self.server.base_dir +
-              ' path: ' + self.path + ' busy: ' +
+              ' path: ' + curr_path_str + ' busy: ' +
               str(self.server.postreq_busy))
 
     update_headers_catalog(self.server.base_dir,
@@ -208,35 +209,35 @@ def daemon_http_post(self) -> None:
         return
 
     # config.json should not be accessible
-    if self.path.startswith('/config.json'):
-        print('POST HTTP Attempt to post configuration file ' + self.path)
+    if curr_path_str.startswith('/config.json'):
+        print('POST HTTP Attempt to post configuration file ' + curr_path_str)
         http_404(self, 146)
         return
 
     # accounts directory should not be accessible
-    if self.path.startswith('/accounts/'):
-        if not string_starts_with(self.path,
+    if curr_path_str.startswith('/accounts/'):
+        if not string_starts_with(curr_path_str,
                                   ('/accounts/avatars',
                                    '/accounts/headers')):
-            print('POST HTTP Attempt to post accounts file ' + self.path)
+            print('POST HTTP Attempt to post accounts file ' + curr_path_str)
             http_404(self, 146)
             return
 
     # php
-    if self.path.endswith('.php'):
-        print('POST HTTP Attempt to access PHP file ' + self.path)
+    if curr_path_str.endswith('.php'):
+        print('POST HTTP Attempt to access PHP file ' + curr_path_str)
         http_404(self, 146)
         return
 
     # py
-    if self.path.endswith('.py'):
-        print('POST HTTP Attempt to access Python file ' + self.path)
+    if curr_path_str.endswith('.py'):
+        print('POST HTTP Attempt to access Python file ' + curr_path_str)
         http_404(self, 146)
         return
 
     calling_domain = self.server.domain_full
     if self.server.log_paths:
-        log_path_string(self.server.base_dir, 'POST ' + self.path)
+        log_path_string(self.server.base_dir, 'POST ' + curr_path_str)
 
     if self.headers.get('Host'):
         calling_domain = decoded_host(self.headers['Host'])
@@ -304,7 +305,7 @@ def daemon_http_post(self) -> None:
     if invalid_user_agent:
         print('POST no user agent ' +
               str(self.headers).replace('\n', ' ') + ' Path: ' +
-              str(self.path))
+              str(curr_path_str))
         http_400(self)
         return
 
@@ -324,7 +325,7 @@ def daemon_http_post(self) -> None:
                            self.server.blocked_cache_update_secs,
                            self.server.crawlers_allowed,
                            self.server.known_bots,
-                           self.path, self.server.block_military,
+                           curr_path_str, self.server.block_military,
                            self.server.block_government,
                            self.server.block_bluesky,
                            self.server.block_nostr)
@@ -356,7 +357,7 @@ def daemon_http_post(self) -> None:
     # returns after this point should set postreq_busy to False
 
     # remove any trailing slashes from the path
-    if not self.path.endswith('confirm'):
+    if not curr_path_str.endswith('confirm'):
         replacements = {
             '/outbox/': '/outbox',
             '/tlblogs/': '/tlblogs',
@@ -365,9 +366,9 @@ def daemon_http_post(self) -> None:
             '/wanted/': '/wanted',
             '/sharedInbox/': '/sharedInbox'
         }
-        self.path = replace_strings(self.path, replacements)
+        curr_path_str = replace_strings(curr_path_str, replacements)
 
-    if self.path == '/inbox':
+    if curr_path_str == '/inbox':
         if not self.server.enable_shared_inbox:
             http_503(self)
             self.server.postreq_busy = False
@@ -402,7 +403,7 @@ def daemon_http_post(self) -> None:
         '/auth/login', '/auth/signin', '/auth/signup',
         '/auth/signon'
     )
-    if string_starts_with(self.path, login_paths):
+    if string_starts_with(curr_path_str, login_paths):
         post_login_screen(self, calling_domain, cookie,
                           self.server.base_dir,
                           self.server.http_prefix,
@@ -423,9 +424,9 @@ def daemon_http_post(self) -> None:
                         '_POST', '_login_screen',
                         self.server.debug)
 
-    if authorized and self.path.endswith('/sethashtagcategory'):
+    if authorized and curr_path_str.endswith('/sethashtagcategory'):
         set_hashtag_category2(self, calling_domain, cookie,
-                              self.path,
+                              curr_path_str,
                               self.server.base_dir,
                               self.server.domain,
                               self.server.debug,
@@ -441,8 +442,8 @@ def daemon_http_post(self) -> None:
 
     # update of profile/avatar from web interface,
     # after selecting Edit button then Submit
-    if authorized and self.path.endswith('/profiledata'):
-        profile_edit(self, calling_domain, cookie, self.path,
+    if authorized and curr_path_str.endswith('/profiledata'):
+        profile_edit(self, calling_domain, cookie, curr_path_str,
                      self.server.base_dir, self.server.http_prefix,
                      self.server.domain,
                      self.server.domain_full,
@@ -467,8 +468,8 @@ def daemon_http_post(self) -> None:
         self.server.postreq_busy = False
         return
 
-    if authorized and self.path.endswith('/linksdata'):
-        links_update(self, calling_domain, cookie, self.path,
+    if authorized and curr_path_str.endswith('/linksdata'):
+        links_update(self, calling_domain, cookie, curr_path_str,
                      self.server.base_dir, self.server.debug,
                      self.server.default_timeline,
                      self.server.allow_local_network_access,
@@ -481,9 +482,9 @@ def daemon_http_post(self) -> None:
         self.server.postreq_busy = False
         return
 
-    if authorized and self.path.endswith('/newswiredata'):
+    if authorized and curr_path_str.endswith('/newswiredata'):
         newswire_update(self, calling_domain, cookie,
-                        self.path,
+                        curr_path_str,
                         self.server.base_dir,
                         self.server.domain, self.server.debug,
                         self.server.default_timeline,
@@ -496,9 +497,9 @@ def daemon_http_post(self) -> None:
         self.server.postreq_busy = False
         return
 
-    if authorized and self.path.endswith('/citationsdata'):
+    if authorized and curr_path_str.endswith('/citationsdata'):
         citations_update(self, calling_domain, cookie,
-                         self.path,
+                         curr_path_str,
                          self.server.base_dir,
                          self.server.domain,
                          self.server.debug,
@@ -512,8 +513,8 @@ def daemon_http_post(self) -> None:
         self.server.postreq_busy = False
         return
 
-    if authorized and self.path.endswith('/newseditdata'):
-        news_post_edit(self, calling_domain, cookie, self.path,
+    if authorized and curr_path_str.endswith('/newseditdata'):
+        news_post_edit(self, calling_domain, cookie, curr_path_str,
                        self.server.base_dir,
                        self.server.domain,
                        self.server.debug,
@@ -535,14 +536,14 @@ def daemon_http_post(self) -> None:
                         self.server.debug)
 
     users_in_path: bool = False
-    if '/users/' in self.path:
+    if '/users/' in curr_path_str:
         users_in_path = True
 
     # moderator action buttons
     if authorized and users_in_path and \
-       self.path.endswith('/moderationaction'):
+       curr_path_str.endswith('/moderationaction'):
         moderator_actions(self,
-                          self.path, calling_domain, cookie,
+                          curr_path_str, calling_domain, cookie,
                           self.server.base_dir,
                           self.server.http_prefix,
                           self.server.domain,
@@ -570,10 +571,10 @@ def daemon_http_post(self) -> None:
                         self.server.debug)
 
     search_for_emoji: bool = False
-    if self.path.endswith('/searchhandleemoji'):
+    if curr_path_str.endswith('/searchhandleemoji'):
         search_for_emoji = True
-        self.path = self.path.replace('/searchhandleemoji',
-                                      '/searchhandle')
+        curr_path_str = curr_path_str.replace('/searchhandleemoji',
+                                              '/searchhandle')
         if self.server.debug:
             print('DEBUG: searching for emoji')
             print('authorized: ' + str(authorized))
@@ -584,10 +585,10 @@ def daemon_http_post(self) -> None:
 
     # a search was made
     if ((authorized or search_for_emoji) and
-        (self.path.endswith('/searchhandle') or
-         '/searchhandle?page=' in self.path)):
+        (curr_path_str.endswith('/searchhandle') or
+         '/searchhandle?page=' in curr_path_str)):
         receive_search_query(self, calling_domain, cookie,
-                             authorized, self.path,
+                             authorized, curr_path_str,
                              self.server.base_dir,
                              self.server.http_prefix,
                              self.server.domain,
@@ -645,20 +646,20 @@ def daemon_http_post(self) -> None:
                         self.server.debug)
 
     if not authorized:
-        if self.path.endswith('/rmpost'):
+        if curr_path_str.endswith('/rmpost'):
             print('ERROR: attempt to remove post was not authorized. ' +
-                  self.path)
+                  curr_path_str)
             http_400(self)
             self.server.postreq_busy = False
             return
     else:
         # a vote/question/poll is posted
-        if self.path.endswith('/question') or \
-           '/question?page=' in self.path or \
-           '/question?firstpost=' in self.path or \
-           '/question?lastpost=' in self.path:
+        if curr_path_str.endswith('/question') or \
+           '/question?page=' in curr_path_str or \
+           '/question?firstpost=' in curr_path_str or \
+           '/question?lastpost=' in curr_path_str:
             receive_vote(self, calling_domain, cookie,
-                         self.path,
+                         curr_path_str,
                          self.server.http_prefix,
                          self.server.domain,
                          self.server.domain_full,
@@ -686,9 +687,9 @@ def daemon_http_post(self) -> None:
             return
 
         # removes a shared item
-        if self.path.endswith('/rmshare'):
+        if curr_path_str.endswith('/rmshare'):
             remove_share(self, calling_domain, cookie,
-                         authorized, self.path,
+                         authorized, curr_path_str,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain_full,
@@ -703,9 +704,9 @@ def daemon_http_post(self) -> None:
             return
 
         # removes a wanted item
-        if self.path.endswith('/rmwanted'):
+        if curr_path_str.endswith('/rmwanted'):
             remove_wanted(self, calling_domain, cookie,
-                          authorized, self.path,
+                          authorized, curr_path_str,
                           self.server.base_dir,
                           self.server.http_prefix,
                           self.server.domain_full,
@@ -720,16 +721,16 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # removes a post
-        if self.path.endswith('/rmpost'):
-            if '/users/' not in self.path:
+        if curr_path_str.endswith('/rmpost'):
+            if '/users/' not in curr_path_str:
                 print('ERROR: attempt to remove post ' +
-                      'was not authorized. ' + self.path)
+                      'was not authorized. ' + curr_path_str)
                 http_400(self)
                 self.server.postreq_busy = False
                 return
-        if self.path.endswith('/rmpost'):
+        if curr_path_str.endswith('/rmpost'):
             receive_remove_post(self, calling_domain, cookie,
-                                self.path,
+                                curr_path_str,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -746,9 +747,9 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # decision to follow in the web interface is confirmed
-        if self.path.endswith('/followconfirm'):
+        if curr_path_str.endswith('/followconfirm'):
             follow_confirm2(self, calling_domain, cookie,
-                            self.path,
+                            curr_path_str,
                             self.server.base_dir,
                             self.server.http_prefix,
                             self.server.domain,
@@ -779,9 +780,9 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # remove a reading status from the profile screen
-        if self.path.endswith('/removereadingstatus'):
+        if curr_path_str.endswith('/removereadingstatus'):
             remove_reading_status(self, calling_domain, cookie,
-                                  self.path,
+                                  curr_path_str,
                                   self.server.base_dir,
                                   self.server.http_prefix,
                                   self.server.domain_full,
@@ -798,9 +799,9 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # decision to unfollow in the web interface is confirmed
-        if self.path.endswith('/unfollowconfirm'):
+        if curr_path_str.endswith('/unfollowconfirm'):
             unfollow_confirm(self, calling_domain, cookie,
-                             self.path,
+                             curr_path_str,
                              self.server.base_dir,
                              self.server.http_prefix,
                              self.server.domain,
@@ -820,9 +821,9 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # decision to unblock in the web interface is confirmed
-        if self.path.endswith('/unblockconfirm'):
+        if curr_path_str.endswith('/unblockconfirm'):
             unblock_confirm(self, calling_domain, cookie,
-                            self.path,
+                            curr_path_str,
                             self.server.base_dir,
                             self.server.http_prefix,
                             self.server.domain,
@@ -840,9 +841,9 @@ def daemon_http_post(self) -> None:
                             self.server.debug)
 
         # decision to block in the web interface is confirmed
-        if self.path.endswith('/blockconfirm'):
+        if curr_path_str.endswith('/blockconfirm'):
             block_confirm2(self, calling_domain, cookie,
-                           self.path,
+                           curr_path_str,
                            self.server.base_dir,
                            self.server.http_prefix,
                            self.server.domain,
@@ -861,8 +862,8 @@ def daemon_http_post(self) -> None:
 
         # an option was chosen from src.person options screen
         # view/follow/block/report
-        if self.path.endswith('/personoptions'):
-            person_options2(self, self.path,
+        if curr_path_str.endswith('/personoptions'):
+            person_options2(self, curr_path_str,
                             calling_domain, cookie,
                             self.server.base_dir,
                             self.server.http_prefix,
@@ -916,8 +917,8 @@ def daemon_http_post(self) -> None:
 
         # Change the key shortcuts
         if users_in_path and \
-           self.path.endswith('/changeAccessKeys'):
-            nickname = self.path.split('/users/')[1]
+           curr_path_str.endswith('/changeAccessKeys'):
+            nickname = curr_path_str.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -948,8 +949,8 @@ def daemon_http_post(self) -> None:
 
         # theme designer submit/cancel button
         if users_in_path and \
-           self.path.endswith('/changeThemeSettings'):
-            nickname = self.path.split('/users/')[1]
+           curr_path_str.endswith('/changeThemeSettings'):
+            nickname = curr_path_str.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -1046,7 +1047,7 @@ def daemon_http_post(self) -> None:
             post_redirect = 'tlwanted'
 
         page_number = \
-            receive_new_post(self, curr_post_type, self.path,
+            receive_new_post(self, curr_post_type, curr_path_str,
                              calling_domain, cookie,
                              self.server.content_license_url,
                              curr_session, proxy_type,
@@ -1098,7 +1099,7 @@ def daemon_http_post(self) -> None:
                              self.server.instance_software)
         if page_number:
             print(curr_post_type + ' post received')
-            nickname = self.path.split('/users/')[1]
+            nickname = curr_path_str.split('/users/')[1]
             if '?' in nickname:
                 nickname = nickname.split('?')[0]
             if '/' in nickname:
@@ -1148,11 +1149,11 @@ def daemon_http_post(self) -> None:
                         self.server.debug)
 
     possible_path_endings: list[str] = ('/outbox', '/wanted', '/shares')
-    if string_ends_with(self.path, possible_path_endings):
+    if string_ends_with(curr_path_str, possible_path_endings):
         if users_in_path:
             if authorized:
                 self.outbox_authenticated = True
-                path_users_section = self.path.split('/users/')[1]
+                path_users_section = curr_path_str.split('/users/')[1]
                 self.post_to_nickname = path_users_section.split('/')[0]
                 if ':' in self.post_to_nickname:
                     self.post_to_nickname = \
@@ -1171,9 +1172,9 @@ def daemon_http_post(self) -> None:
     possible_endings: list[str] = (
         '/outbox', '/inbox', '/wanted', '/shares', '/moderationaction'
     )
-    if not string_ends_with(self.path, possible_endings) and \
-       self.path != '/sharedInbox':
-        print('Attempt to POST to invalid path ' + self.path)
+    if not string_ends_with(curr_path_str, possible_endings) and \
+       curr_path_str != '/sharedInbox':
+        print('Attempt to POST to invalid path ' + curr_path_str)
         http_400(self)
         self.server.postreq_busy = False
         return
@@ -1224,7 +1225,7 @@ def daemon_http_post(self) -> None:
     # receive images to the outbox
     if self.headers['Content-type'].startswith('image/') and \
        users_in_path:
-        receive_image_attachment(self, length, self.path,
+        receive_image_attachment(self, length, curr_path_str,
                                  self.server.base_dir,
                                  self.server.domain,
                                  self.server.debug,
@@ -1280,7 +1281,7 @@ def daemon_http_post(self) -> None:
                         self.server.debug)
 
     # check content length before reading bytes
-    if self.path in ('/sharedInbox', '/inbox'):
+    if curr_path_str in ('/sharedInbox', '/inbox'):
         length: int = 0
         if self.headers.get('Content-length'):
             length = int(self.headers['Content-length'])
@@ -1315,7 +1316,7 @@ def daemon_http_post(self) -> None:
         return
 
     # check content length after reading bytes
-    if self.path in ('/sharedInbox', '/inbox'):
+    if curr_path_str in ('/sharedInbox', '/inbox'):
         len_message = len(message_bytes)
         if len_message > 10240:
             print('WARN: post to shared inbox is too long ' +
@@ -1331,7 +1332,7 @@ def daemon_http_post(self) -> None:
         return
 
     if users_in_path:
-        nickname = self.path.split('/users/')[1]
+        nickname = curr_path_str.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
