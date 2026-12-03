@@ -257,9 +257,9 @@ def daemon_http_get(self) -> None:
     """
     if self.server.starting_daemon:
         return
-    # if self.server.checking_path_get:
-    #     http_503(self)
-    #     return
+    if self.server.checking_path_get:
+        http_503(self)
+        return
     curr_path_str: str = self.path
     self.server.checking_path_get = True
     if check_bad_path(curr_path_str,
