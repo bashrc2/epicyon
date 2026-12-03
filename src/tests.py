@@ -67,6 +67,7 @@ from src.flags import is_right_to_left_text
 from src.status import actor_status_expired
 from src.status import get_actor_status
 from src.unicodetext import uninvert_text
+from src.utils import check_bad_path
 from src.utils import resembles_domain
 from src.utils import remove_domain_port
 from src.utils import get_port_from_domain
@@ -10027,6 +10028,14 @@ def _test_ip_address_detect() -> None:
     assert contains_ipv4_address(text) is True
 
 
+def _test_bad_path() -> None:
+    print('test_bad_path')
+    assert not check_bad_path('/users/nickname1', False)
+    assert not check_bad_path('/inbox', False)
+    assert not check_bad_path('/bad/path', True)
+    assert not check_bad_path('/impressum', True)
+
+
 def run_all_tests():
     base_dir = os.getcwd()
     data_dir_testing(base_dir)
@@ -10046,6 +10055,7 @@ def run_all_tests():
     _test_checkbox_names()
     _test_thread_functions()
     _test_functions()
+    _test_bad_path()
     _test_ip_address_detect()
     _test_domain_check()
     _test_post_collection()
