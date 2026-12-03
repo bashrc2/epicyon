@@ -260,11 +260,10 @@ def daemon_http_get(self) -> None:
     if self.server.checking_path_get:
         http_503(self)
         return
-    curr_path_str: str = self.path
     self.server.checking_path_get = True
-    if check_bad_path(curr_path_str,
+    if check_bad_path(self.path,
                       self.server.allow_local_network_access):
-        print('WARN: bad path GET ' + curr_path_str)
+        print('WARN: bad path GET ' + self.path)
         http_400(self)
         self.server.checking_path_get = False
         return
@@ -274,13 +273,13 @@ def daemon_http_get(self) -> None:
         '/health', '/status', '/debug',
         '/api/health', '/api/status', '/api/debug'
     )
-    if string_starts_with(curr_path_str, health_paths):
+    if string_starts_with(self.path, health_paths):
         http_ok(self)
         return
 
     calling_domain = self.server.domain_full
     if self.server.log_paths:
-        log_path_string(self.server.base_dir, 'GET ' + curr_path_str)
+        log_path_string(self.server.base_dir, 'GET ' + self.path)
 
     # record header fields encountered
     update_headers_catalog(self.server.base_dir,
@@ -296,7 +295,7 @@ def daemon_http_get(self) -> None:
             return
 
     # handle robots.txt
-    if curr_path_str == '/robots.txt':
+    if self.path == '/robots.txt':
         if self.server.robots_txt:
             msg = self.server.robots_txt
         else:
@@ -316,7 +315,7 @@ def daemon_http_get(self) -> None:
     # oai-host-hash requests come from Microsoft Corporation,
     # which has a long term partnership with OpenAI
     if 'oai-host-hash' in self.headers:
-        if is_image_file(curr_path_str):
+        if is_image_file(self.path):
             http_404(self, 720)
             return
         print('GET HTTP LLM scraper poisoned: ' +
@@ -331,9 +330,8 @@ def daemon_http_get(self) -> None:
         return
 
     # replace invalid .well-known path, prior to checking for suspicious paths
-    if curr_path_str.startswith('/users/.well-known/'):
-        curr_path_str = \
-            curr_path_str.replace('/users/.well-known/', '/.well-known/')
+    if self.path.startswith('/users/.well-known/'):
+        self.path = self.path.replace('/users/.well-known/', '/.well-known/')
 
     # suspicious headers
     if contains_suspicious_headers(self.headers):
@@ -343,35 +341,35 @@ def daemon_http_get(self) -> None:
         return
 
     # config.json should not be accessible
-    if curr_path_str.startswith('/config.json'):
-        print('GET HTTP Attempt to get configuration file ' + curr_path_str)
+    if self.path.startswith('/config.json'):
+        print('GET HTTP Attempt to get configuration file ' + self.path)
         http_404(self, 145)
         return
 
     # accounts directory should not be accessible
-    if curr_path_str.startswith('/accounts/'):
-        if not string_starts_with(curr_path_str,
+    if self.path.startswith('/accounts/'):
+        if not string_starts_with(self.path,
                                   ('/accounts/avatars',
                                    '/accounts/headers')):
-            print('GET HTTP Attempt to get accounts file ' + curr_path_str)
+            print('GET HTTP Attempt to get accounts file ' + self.path)
             http_404(self, 145)
             return
 
     # keys directory should not be accessible
-    if curr_path_str.startswith('/keys/'):
-        print('GET HTTP Attempt to get keys file ' + curr_path_str)
+    if self.path.startswith('/keys/'):
+        print('GET HTTP Attempt to get keys file ' + self.path)
         http_404(self, 145)
         return
 
     # php
-    if curr_path_str.endswith('.php'):
-        print('GET HTTP Attempt to access PHP file ' + curr_path_str)
+    if self.path.endswith('.php'):
+        print('GET HTTP Attempt to access PHP file ' + self.path)
         http_404(self, 145)
         return
 
     # py
-    if curr_path_str.endswith('.py'):
-        print('GET HTTP Attempt to access Python file ' + curr_path_str)
+    if self.path.endswith('.py'):
+        print('GET HTTP Attempt to access Python file ' + self.path)
         http_404(self, 145)
         return
 
@@ -421,10 +419,10 @@ def daemon_http_get(self) -> None:
         if not ua_str.strip():
             invalid_user_agent = True
     if invalid_user_agent:
-        if not curr_path_str.endswith('/nodeinfo'):
+        if not self.path.endswith('/nodeinfo'):
             print('GET no user agent ' +
                   str(self.headers).replace('\n', ' ') +
-                  ' Path: ' + str(curr_path_str))
+                  ' Path: ' + str(self.path))
         http_400(self)
         return
 
@@ -432,7 +430,7 @@ def daemon_http_get(self) -> None:
         log_epicyon_instances(self.server.base_dir, ua_str,
                               self.server.known_epicyon_instances)
 
-    if not _permitted_crawler_path(curr_path_str):
+    if not _permitted_crawler_path(self.path):
         block, self.server.blocked_cache_last_updated, llm = \
             blocked_user_agent(calling_domain, ua_str,
                                self.server.news_instance,
@@ -445,7 +443,7 @@ def daemon_http_get(self) -> None:
                                self.server.blocked_cache_update_secs,
                                self.server.crawlers_allowed,
                                self.server.known_bots,
-                               curr_path_str, self.server.block_military,
+                               self.path, self.server.block_military,
                                self.server.block_government,
                                self.server.block_bluesky,
                                self.server.block_nostr)
@@ -459,7 +457,7 @@ def daemon_http_get(self) -> None:
                     if diff_secs < 60:
                         http_402(self)
                         return
-                if is_image_file(curr_path_str):
+                if is_image_file(self.path):
                     http_402(self)
                     return
                 # if this is an LLM crawler then feed it some trash
@@ -493,14 +491,14 @@ def daemon_http_get(self) -> None:
                         '_GET', 'start', self.server.debug)
 
     if show_vcard(self, self.server.base_dir,
-                  curr_path_str, calling_domain, referer_domain,
+                  self.path, calling_domain, referer_domain,
                   self.server.domain, self.server.translate,
                   self.server.system_language):
         return
 
     # getting the public key for an account
     acct_pub_key_json = \
-        get_account_pub_key(curr_path_str, self.server.person_cache,
+        get_account_pub_key(self.path, self.server.person_cache,
                             self.server.base_dir,
                             self.server.domain, calling_domain,
                             self.server.http_prefix,
@@ -530,8 +528,8 @@ def daemon_http_get(self) -> None:
 
     # handle trust.txt
     # see trust.txt-specification-v1.5-.pdf
-    if curr_path_str == '/trust.txt' or \
-       curr_path_str.startswith('/.well-known/trust.txt'):
+    if self.path == '/trust.txt' or \
+       self.path.startswith('/.well-known/trust.txt'):
         msg = "datatrainingallowed=no"
         msg = msg.encode('utf-8')
         msglen = len(msg)
@@ -548,7 +546,7 @@ def daemon_http_get(self) -> None:
                     self.server.base_dir,
                     self.server.unit_test,
                     self.server.domain_full,
-                    curr_path_str,
+                    self.path,
                     self.server.allow_local_network_access,
                     self.server.sites_unavailable,
                     self.server.known_crawlers,
@@ -569,8 +567,7 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     if _security_txt(self, ua_str, calling_domain, referer_domain,
-                     self.server.http_prefix, 5, self.server.debug,
-                     curr_path_str):
+                     self.server.http_prefix, 5, self.server.debug):
         return
 
     fitness_performance(getreq_start_time, self.server.fitness,
@@ -580,8 +577,8 @@ def daemon_http_get(self) -> None:
     # followers synchronization request
     # See
     # https://codeberg.org/fediverse/fep/src/branch/main/feps/fep-8fcf.md
-    if curr_path_str.startswith('/users/') and \
-       curr_path_str.endswith('/followers_synchronization'):
+    if self.path.startswith('/users/') and \
+       self.path.endswith('/followers_synchronization'):
         if self.server.followers_synchronization:
             # only do one request at a time
             http_503(self)
@@ -589,11 +586,11 @@ def daemon_http_get(self) -> None:
         self.server.followers_synchronization = True
         if self.server.debug:
             print('DEBUG: followers synchronization request ' +
-                  curr_path_str + ' ' + calling_domain)
+                  self.path + ' ' + calling_domain)
         # check authorized fetch
         if secure_mode(curr_session, proxy_type, False,
-                       self.server, self.headers, curr_path_str):
-            nickname = get_nickname_from_actor(curr_path_str)
+                       self.server, self.headers, self.path):
+            nickname = get_nickname_from_actor(self.path)
             sync_cache = self.server.followers_sync_cache
             sync_json, _ = \
                 update_followers_sync_cache(self.server.base_dir,
@@ -645,7 +642,7 @@ def daemon_http_get(self) -> None:
         self.server.followers_synchronization = False
         return
 
-    if curr_path_str == '/logout':
+    if self.path == '/logout':
         if not self.server.news_instance:
             msg = \
                 html_login(self.server.translate,
@@ -678,25 +675,25 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # replace https://domain/@nick with https://domain/users/nick
-    if curr_path_str.startswith('/@'):
-        curr_path_str = curr_path_str.replace('/@', '/users/')
+    if self.path.startswith('/@'):
+        self.path = self.path.replace('/@', '/users/')
         # replace https://domain/@nick/statusnumber
         # with https://domain/users/nick/statuses/statusnumber
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             status_number_str = nickname.split('/')[1]
             if status_number_str.isdigit():
                 nickname = nickname.split('/')[0]
-                curr_path_str = \
-                    curr_path_str.replace('/users/' + nickname + '/',
-                                          '/users/' + nickname + '/statuses/')
+                self.path = \
+                    self.path.replace('/users/' + nickname + '/',
+                                      '/users/' + nickname + '/statuses/')
 
     # instance actor
-    if curr_path_str in ('/actor', '/users/instance.actor', '/users/actor',
-                         '/Actor', '/users/Actor'):
-        curr_path_str = '/users/inbox'
+    if self.path in ('/actor', '/users/instance.actor', '/users/actor',
+                     '/Actor', '/users/Actor'):
+        self.path = '/users/inbox'
         if show_instance_actor(self, calling_domain, referer_domain,
-                               curr_path_str,
+                               self.path,
                                self.server.base_dir,
                                self.server.http_prefix,
                                self.server.domain,
@@ -714,17 +711,17 @@ def daemon_http_get(self) -> None:
 
     # turn off dropdowns on new post screen
     no_drop_down: bool = False
-    if curr_path_str.endswith('?nodropdown'):
+    if self.path.endswith('?nodropdown'):
         no_drop_down = True
-        curr_path_str = curr_path_str.replace('?nodropdown', '')
+        self.path = self.path.replace('?nodropdown', '')
 
     # redirect music to #nowplaying list
-    if curr_path_str in ('/music', '/NowPlaying'):
-        curr_path_str = '/tags/NowPlaying'
+    if self.path in ('/music', '/NowPlaying'):
+        self.path = '/tags/NowPlaying'
 
     if self.server.debug:
         print('DEBUG: GET from ' + self.server.base_dir +
-              ' path: ' + curr_path_str + ' busy: ' +
+              ' path: ' + self.path + ' busy: ' +
               str(self.server.getreq_busy))
 
     if self.server.debug:
@@ -738,7 +735,7 @@ def daemon_http_get(self) -> None:
                         '_GET', 'get cookie',
                         self.server.debug)
 
-    if '/manifest.json' in curr_path_str:
+    if '/manifest.json' in self.path:
         if has_accept(self, calling_domain):
             if not request_http(self.headers, self.server.debug):
                 progressive_web_app_manifest(self, self.server.base_dir,
@@ -753,9 +750,9 @@ def daemon_http_get(self) -> None:
                                              self.server.fitness,
                                              self.server.debug)
                 return
-            curr_path_str = '/'
+            self.path = '/'
 
-    if '/browserconfig.xml' in curr_path_str:
+    if '/browserconfig.xml' in self.path:
         if has_accept(self, calling_domain):
             _browser_config(self, calling_domain, referer_domain,
                             getreq_start_time)
@@ -763,8 +760,8 @@ def daemon_http_get(self) -> None:
 
     # default newswire favicon, for links to sites which
     # have no favicon
-    if not curr_path_str.startswith('/favicons/'):
-        if 'newswire_favicon.ico' in curr_path_str:
+    if not self.path.startswith('/favicons/'):
+        if 'newswire_favicon.ico' in self.path:
             get_favicon(self, calling_domain, self.server.base_dir,
                         self.server.debug,
                         'newswire_favicon.ico',
@@ -773,7 +770,7 @@ def daemon_http_get(self) -> None:
             return
 
         # favicon image
-        if 'favicon.ico' in curr_path_str:
+        if 'favicon.ico' in self.path:
             get_favicon(self, calling_domain, self.server.base_dir,
                         self.server.debug, 'favicon.ico',
                         self.server.iconsCache,
@@ -784,9 +781,9 @@ def daemon_http_get(self) -> None:
     authorized = is_authorized(self)
     if self.server.debug:
         if authorized:
-            print('GET Authorization granted ' + curr_path_str)
+            print('GET Authorization granted ' + self.path)
         else:
-            print('GET Not authorized ' + curr_path_str + ' ' +
+            print('GET Not authorized ' + self.path + ' ' +
                   str(self.headers).replace('\n', ' '))
 
     fitness_performance(getreq_start_time, self.server.fitness,
@@ -795,12 +792,12 @@ def daemon_http_get(self) -> None:
 
     # json endpoint for person options notes
     if (authorized and
-        ('/private_account_notes/' in curr_path_str or
-         curr_path_str.endswith('/private_account_notes'))):
-        nickname = get_nickname_from_actor(curr_path_str)
+        ('/private_account_notes/' in self.path or
+         self.path.endswith('/private_account_notes'))):
+        nickname = get_nickname_from_actor(self.path)
         handle: str = ''
-        if '/private_account_notes/' in curr_path_str:
-            handle = curr_path_str.split('/private_account_notes/', 1)[1]
+        if '/private_account_notes/' in self.path:
+            handle = self.path.split('/private_account_notes/', 1)[1]
         if nickname:
             notes_json = \
                 get_person_notes_endpoint(self.server.base_dir,
@@ -826,7 +823,7 @@ def daemon_http_get(self) -> None:
         http_404(self, 212)
         return
 
-    if authorized and curr_path_str.endswith('/bots.txt'):
+    if authorized and self.path.endswith('/bots.txt'):
         known_bots_str: str = ''
         for bot_name in self.server.known_bots:
             known_bots_str += bot_name + '\n'
@@ -844,7 +841,7 @@ def daemon_http_get(self) -> None:
         return
 
     if show_conversation_thread(self, authorized,
-                                calling_domain, curr_path_str,
+                                calling_domain, self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -892,14 +889,13 @@ def daemon_http_get(self) -> None:
         return
 
     # show a shared item if it is listed within actor attachment
-    if curr_path_str.startswith('/users/') and \
-       '/shareditems/' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+    if self.path.startswith('/users/') and '/shareditems/' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
-        shared_item_display_name = curr_path_str.split('/shareditems/')[1]
+        shared_item_display_name = self.path.split('/shareditems/')[1]
         if not nickname or not shared_item_display_name:
             http_404(self, 112)
             return
@@ -937,7 +933,7 @@ def daemon_http_get(self) -> None:
         for share_href in attached_shares:
             if not isinstance(share_href, str):
                 continue
-            if share_href.endswith(curr_path_str):
+            if share_href.endswith(self.path):
                 share_id = share_href.replace('://', '___')
                 share_id = share_id.replace('/', '--')
                 break
@@ -1002,16 +998,16 @@ def daemon_http_get(self) -> None:
     # shared items offers collection for this instance
     # this is only accessible to instance members or to
     # other instances which present an authorization token
-    if curr_path_str.startswith('/users/') and '/offers' in curr_path_str:
+    if self.path.startswith('/users/') and '/offers' in self.path:
         offers_collection_authorized = authorized
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
         page_number: int = 1
-        if '?page=' in curr_path_str:
-            page_number_str = curr_path_str.split('?page=')[1]
+        if '?page=' in self.path:
+            page_number_str = self.path.split('?page=')[1]
             if ';' in page_number_str:
                 page_number_str = page_number_str.split(';')[0]
             if page_number_str.isdigit():
@@ -1084,16 +1080,16 @@ def daemon_http_get(self) -> None:
         write2(self, msg)
         return
 
-    if curr_path_str.startswith('/users/') and '/blocked' in curr_path_str:
+    if self.path.startswith('/users/') and '/blocked' in self.path:
         blocked_collection_authorized = authorized
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
         page_number: int = 1
-        if '?page=' in curr_path_str:
-            page_number_str = curr_path_str.split('?page=')[1]
+        if '?page=' in self.path:
+            page_number_str = self.path.split('?page=')[1]
             if ';' in page_number_str:
                 page_number_str = page_number_str.split(';')[0]
             if page_number_str.isdigit():
@@ -1148,17 +1144,17 @@ def daemon_http_get(self) -> None:
         write2(self, msg)
         return
 
-    if curr_path_str.startswith('/users/') and \
-       '/pendingFollowers' in curr_path_str:
+    if self.path.startswith('/users/') and \
+       '/pendingFollowers' in self.path:
         pending_collection_authorized = authorized
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
         page_number: int = 1
-        if '?page=' in curr_path_str:
-            page_number_str = curr_path_str.split('?page=')[1]
+        if '?page=' in self.path:
+            page_number_str = self.path.split('?page=')[1]
             if ';' in page_number_str:
                 page_number_str = page_number_str.split(';')[0]
             if page_number_str.isdigit():
@@ -1213,16 +1209,16 @@ def daemon_http_get(self) -> None:
     # wanted items collection for this instance
     # this is only accessible to instance members or to
     # other instances which present an authorization token
-    if curr_path_str.startswith('/users/') and '/wanted' in curr_path_str:
+    if self.path.startswith('/users/') and '/wanted' in self.path:
         wanted_collection_authorized = authorized
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
         page_number: int = 1
-        if '?page=' in curr_path_str:
-            page_number_str = curr_path_str.split('?page=')[1]
+        if '?page=' in self.path:
+            page_number_str = self.path.split('?page=')[1]
             if ';' in page_number_str:
                 page_number_str = page_number_str.split(';')[0]
             if page_number_str.isdigit():
@@ -1258,7 +1254,7 @@ def daemon_http_get(self) -> None:
 
             domain_full = self.server.domain_full
             http_prefix = self.server.http_prefix
-            nickname = curr_path_str.split('/users/')[1]
+            nickname = self.path.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -1303,8 +1299,8 @@ def daemon_http_get(self) -> None:
     # shared items catalog for this instance
     # this is only accessible to instance members or to
     # other instances which present an authorization token
-    if curr_path_str.startswith('/catalog') or \
-       (curr_path_str.startswith('/users/') and '/catalog' in curr_path_str):
+    if self.path.startswith('/catalog') or \
+       (self.path.startswith('/users/') and '/catalog' in self.path):
         catalog_authorized = authorized
         if not catalog_authorized:
             if self.server.debug:
@@ -1336,9 +1332,9 @@ def daemon_http_get(self) -> None:
             catalog_type = 'json'
             headers = self.headers
             debug = self.server.debug
-            if curr_path_str.endswith('.csv') or request_csv(headers):
+            if self.path.endswith('.csv') or request_csv(headers):
                 catalog_type = 'csv'
-            elif (curr_path_str.endswith('.json') or
+            elif (self.path.endswith('.json') or
                   not request_http(headers, debug)):
                 catalog_type = 'json'
             if self.server.debug:
@@ -1346,18 +1342,18 @@ def daemon_http_get(self) -> None:
 
             if catalog_type == 'json':
                 # catalog as a json
-                if not curr_path_str.startswith('/users/'):
+                if not self.path.startswith('/users/'):
                     if self.server.debug:
                         print('Catalog for the instance')
                     catalog_json = \
                         shares_catalog_endpoint(self.server.base_dir,
                                                 self.server.http_prefix,
                                                 self.server.domain_full,
-                                                curr_path_str, 'shares')
+                                                self.path, 'shares')
                 else:
                     domain_full = self.server.domain_full
                     http_prefix = self.server.http_prefix
-                    nickname = curr_path_str.split('/users/')[1]
+                    nickname = self.path.split('/users/')[1]
                     if '/' in nickname:
                         nickname = nickname.split('/')[0]
                     if ':' in nickname:
@@ -1371,7 +1367,7 @@ def daemon_http_get(self) -> None:
                                                         nickname,
                                                         self.server.domain,
                                                         domain_full,
-                                                        curr_path_str,
+                                                        self.path,
                                                         self.server.debug,
                                                         'shares')
                 msg_str = json.dumps(catalog_json,
@@ -1399,7 +1395,7 @@ def daemon_http_get(self) -> None:
                     shares_catalog_csv_endpoint(self.server.base_dir,
                                                 self.server.http_prefix,
                                                 self.server.domain_full,
-                                                curr_path_str,
+                                                self.path,
                                                 'shares').encode('utf-8')
                 msglen = len(msg)
                 set_headers(self, 'text/csv',
@@ -1414,9 +1410,8 @@ def daemon_http_get(self) -> None:
     # wanted items catalog for this instance
     # this is only accessible to instance members or to
     # other instances which present an authorization token
-    if (curr_path_str.startswith('/wantedItems') or
-        (curr_path_str.startswith('/users/') and
-         '/wantedItems' in curr_path_str)):
+    if self.path.startswith('/wantedItems') or \
+       (self.path.startswith('/users/') and '/wantedItems' in self.path):
         catalog_authorized = authorized
         if not catalog_authorized:
             if self.server.debug:
@@ -1448,9 +1443,9 @@ def daemon_http_get(self) -> None:
             catalog_type = 'json'
             headers = self.headers
             debug = self.server.debug
-            if curr_path_str.endswith('.csv') or request_csv(headers):
+            if self.path.endswith('.csv') or request_csv(headers):
                 catalog_type = 'csv'
-            elif (curr_path_str.endswith('.json') or
+            elif (self.path.endswith('.json') or
                   not request_http(headers, debug)):
                 catalog_type = 'json'
             if self.server.debug:
@@ -1459,18 +1454,18 @@ def daemon_http_get(self) -> None:
 
             if catalog_type == 'json':
                 # catalog as a json
-                if not curr_path_str.startswith('/users/'):
+                if not self.path.startswith('/users/'):
                     if self.server.debug:
                         print('Wanted catalog for the instance')
                     catalog_json = \
                         shares_catalog_endpoint(self.server.base_dir,
                                                 self.server.http_prefix,
                                                 self.server.domain_full,
-                                                curr_path_str, 'wanted')
+                                                self.path, 'wanted')
                 else:
                     domain_full = self.server.domain_full
                     http_prefix = self.server.http_prefix
-                    nickname = curr_path_str.split('/users/')[1]
+                    nickname = self.path.split('/users/')[1]
                     if '/' in nickname:
                         nickname = nickname.split('/')[0]
                     if ':' in nickname:
@@ -1484,7 +1479,7 @@ def daemon_http_get(self) -> None:
                                                         nickname,
                                                         self.server.domain,
                                                         domain_full,
-                                                        curr_path_str,
+                                                        self.path,
                                                         self.server.debug,
                                                         'wanted')
                 msg_str = json.dumps(catalog_json,
@@ -1512,7 +1507,7 @@ def daemon_http_get(self) -> None:
                     shares_catalog_csv_endpoint(self.server.base_dir,
                                                 self.server.http_prefix,
                                                 self.server.domain_full,
-                                                curr_path_str,
+                                                self.path,
                                                 'wanted').encode('utf-8')
                 msglen = len(msg)
                 set_headers(self, 'text/csv',
@@ -1525,7 +1520,7 @@ def daemon_http_get(self) -> None:
         return
 
     # minimal mastodon api
-    if masto_api(self, curr_path_str, calling_domain, ua_str,
+    if masto_api(self, self.path, calling_domain, ua_str,
                  authorized,
                  self.server.http_prefix,
                  self.server.base_dir,
@@ -1605,15 +1600,15 @@ def daemon_http_get(self) -> None:
 
     # cached favicon images
     # Note that this comes before the busy flag to avoid conflicts
-    if curr_path_str.startswith('/favicons/'):
-        if self.server.domain_full in curr_path_str:
+    if self.path.startswith('/favicons/'):
+        if self.server.domain_full in self.path:
             # favicon for this instance
             get_favicon(self, calling_domain, self.server.base_dir,
                         self.server.debug, 'favicon.ico',
                         self.server.iconsCache,
                         self.server.domain_full)
             return
-        show_cached_favicon(self, referer_domain, curr_path_str,
+        show_cached_favicon(self, referer_domain, self.path,
                             self.server.base_dir,
                             getreq_start_time,
                             self.server.favicons_cache,
@@ -1623,30 +1618,30 @@ def daemon_http_get(self) -> None:
 
     # get css
     # Note that this comes before the busy flag to avoid conflicts
-    if curr_path_str.endswith('.css'):
+    if self.path.endswith('.css'):
         if get_style_sheet(self, self.server.base_dir,
-                           calling_domain, curr_path_str,
+                           calling_domain, self.path,
                            getreq_start_time,
                            self.server.debug,
                            self.server.css_cache,
                            self.server.fitness):
             return
 
-    if authorized and '/exports/' in curr_path_str:
-        if 'blocks.csv' in curr_path_str:
-            get_exported_blocks(self, curr_path_str,
+    if authorized and '/exports/' in self.path:
+        if 'blocks.csv' in self.path:
+            get_exported_blocks(self, self.path,
                                 self.server.base_dir,
                                 self.server.domain,
                                 calling_domain)
         else:
-            get_exported_theme(self, curr_path_str,
+            get_exported_theme(self, self.path,
                                self.server.base_dir,
                                self.server.domain_full)
         return
 
     # get fonts
-    if '/fonts/' in curr_path_str:
-        get_fonts(self, calling_domain, curr_path_str,
+    if '/fonts/' in self.path:
+        get_fonts(self, calling_domain, self.path,
                   self.server.base_dir, self.server.debug,
                   getreq_start_time, self.server.fitness,
                   self.server.fontsCache,
@@ -1657,21 +1652,21 @@ def daemon_http_get(self) -> None:
                         '_GET', 'fonts',
                         self.server.debug)
 
-    if curr_path_str in ('/sharedInbox', '/users/inbox', '/actor/inbox',
-                         '/users/' + self.server.domain):
+    if self.path in ('/sharedInbox', '/users/inbox', '/actor/inbox',
+                     '/users/' + self.server.domain):
         # if shared inbox is not enabled
         if not self.server.enable_shared_inbox:
             http_503(self)
             return
 
-        curr_path_str = '/inbox'
+        self.path = '/inbox'
 
     fitness_performance(getreq_start_time, self.server.fitness,
                         '_GET', 'sharedInbox enabled',
                         self.server.debug)
 
-    if curr_path_str == '/categories.xml':
-        get_hashtag_categories_feed2(self, calling_domain, curr_path_str,
+    if self.path == '/categories.xml':
+        get_hashtag_categories_feed2(self, calling_domain, self.path,
                                      self.server.base_dir,
                                      proxy_type,
                                      getreq_start_time,
@@ -1680,8 +1675,8 @@ def daemon_http_get(self) -> None:
                                      self.server.fitness)
         return
 
-    if curr_path_str == '/newswire.xml':
-        get_newswire_feed(self, calling_domain, curr_path_str,
+    if self.path == '/newswire.xml':
+        get_newswire_feed(self, calling_domain, self.path,
                           proxy_type,
                           getreq_start_time,
                           self.server.debug,
@@ -1694,10 +1689,10 @@ def daemon_http_get(self) -> None:
         return
 
     # RSS 2.0
-    if curr_path_str.startswith('/blog/') and \
-       curr_path_str.endswith('/rss.xml'):
-        if not curr_path_str == '/blog/rss.xml':
-            get_rss2feed(self, calling_domain, curr_path_str,
+    if self.path.startswith('/blog/') and \
+       self.path.endswith('/rss.xml'):
+        if not self.path == '/blog/rss.xml':
+            get_rss2feed(self, calling_domain, self.path,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain,
@@ -1710,7 +1705,7 @@ def daemon_http_get(self) -> None:
                          self.server.system_language,
                          self.server.fitness)
         else:
-            get_rss2site(self, calling_domain, curr_path_str,
+            get_rss2site(self, calling_domain, self.path,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain_full,
@@ -1729,9 +1724,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # RSS 3.0
-    if curr_path_str.startswith('/blog/') and \
-       curr_path_str.endswith('/rss.txt'):
-        get_rss3feed(self, calling_domain, curr_path_str,
+    if self.path.startswith('/blog/') and \
+       self.path.endswith('/rss.txt'):
+        get_rss3feed(self, calling_domain, self.path,
                      self.server.base_dir,
                      self.server.http_prefix,
                      self.server.domain,
@@ -1745,13 +1740,13 @@ def daemon_http_get(self) -> None:
         return
 
     users_in_path: bool = False
-    if '/users/' in curr_path_str:
+    if '/users/' in self.path:
         users_in_path = True
 
     if authorized and not html_getreq and users_in_path:
-        if '/following?page=' in curr_path_str:
+        if '/following?page=' in self.path:
             get_following_json(self, self.server.base_dir,
-                               curr_path_str,
+                               self.path,
                                calling_domain, referer_domain,
                                self.server.http_prefix,
                                self.server.domain,
@@ -1762,9 +1757,9 @@ def daemon_http_get(self) -> None:
                                self.server.i2p_domain,
                                self.server.yggdrasil_domain)
             return
-        if '/followers?page=' in curr_path_str:
+        if '/followers?page=' in self.path:
             get_following_json(self, self.server.base_dir,
-                               curr_path_str,
+                               self.path,
                                calling_domain, referer_domain,
                                self.server.http_prefix,
                                self.server.domain,
@@ -1775,9 +1770,9 @@ def daemon_http_get(self) -> None:
                                self.server.i2p_domain,
                                self.server.yggdrasil_domain)
             return
-        if '/followrequests?page=' in curr_path_str:
+        if '/followrequests?page=' in self.path:
             get_following_json(self, self.server.base_dir,
-                               curr_path_str,
+                               self.path,
                                calling_domain, referer_domain,
                                self.server.http_prefix,
                                self.server.domain,
@@ -1793,17 +1788,17 @@ def daemon_http_get(self) -> None:
     # authorized endpoint used for TTS of posts
     # arriving in your inbox
     if authorized and users_in_path and \
-       curr_path_str.endswith('/speaker'):
+       self.path.endswith('/speaker'):
         if 'application/ssml' not in self.headers['Accept']:
             # json endpoint
             _get_speaker(self, calling_domain, referer_domain,
-                         curr_path_str,
+                         self.path,
                          self.server.base_dir,
                          self.server.domain)
         else:
             xml_str = \
                 get_ssml_box(self.server.base_dir,
-                             curr_path_str, self.server.domain,
+                             self.path, self.server.domain,
                              self.server.system_language,
                              'inbox')
             if xml_str:
@@ -1816,13 +1811,13 @@ def daemon_http_get(self) -> None:
 
     # show a podcast episode
     if authorized and users_in_path and html_getreq and \
-       '?podepisode=' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       '?podepisode=' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
             nickname = nickname.split(':')[0]
-        episode_timestamp = curr_path_str.split('?podepisode=')[1].strip()
+        episode_timestamp = self.path.split('?podepisode=')[1].strip()
         replacements = {
             '__': ' ',
             'aa': ':'
@@ -1854,8 +1849,8 @@ def daemon_http_get(self) -> None:
 
     # redirect to the welcome screen
     if html_getreq and authorized and users_in_path and \
-       '/welcome' not in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       '/welcome' not in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -1863,7 +1858,7 @@ def daemon_http_get(self) -> None:
         if '?' in nickname:
             nickname = nickname.split('?')[0]
         if nickname == self.authorized_nickname and \
-           curr_path_str != '/users/' + nickname:
+           self.path != '/users/' + nickname:
             if not is_welcome_screen_complete(self.server.base_dir,
                                               nickname,
                                               self.server.domain):
@@ -1872,8 +1867,8 @@ def daemon_http_get(self) -> None:
                 return
 
     if not html_getreq and \
-       users_in_path and curr_path_str.endswith('/pinned'):
-        nickname = curr_path_str.split('/users/')[1]
+       users_in_path and self.path.endswith('/pinned'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -1918,8 +1913,8 @@ def daemon_http_get(self) -> None:
         return
 
     if not html_getreq and \
-       users_in_path and curr_path_str.endswith('/collections/featured'):
-        nickname = curr_path_str.split('/users/')[1]
+       users_in_path and self.path.endswith('/collections/featured'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -1937,8 +1932,8 @@ def daemon_http_get(self) -> None:
         return
 
     if not html_getreq and \
-       users_in_path and '/featured/' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       users_in_path and '/featured/' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -1954,8 +1949,8 @@ def daemon_http_get(self) -> None:
         return
 
     if not html_getreq and \
-       users_in_path and '/stamps/' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       users_in_path and '/stamps/' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -1975,9 +1970,9 @@ def daemon_http_get(self) -> None:
         return
 
     if not html_getreq and \
-       users_in_path and curr_path_str.endswith('/collections/tags'):
+       users_in_path and self.path.endswith('/collections/tags'):
         get_featured_tags_collection(self, calling_domain, referer_domain,
-                                     curr_path_str, self.server.base_dir,
+                                     self.path, self.server.base_dir,
                                      self.server.http_prefix,
                                      self.server.domain_full,
                                      self.server.domain,
@@ -1991,8 +1986,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # show a performance graph
-    if authorized and '/performance?graph=' in curr_path_str:
-        graph = curr_path_str.split('?graph=')[1]
+    if authorized and '/performance?graph=' in self.path:
+        graph = self.path.split('?graph=')[1]
         if html_getreq and not graph.endswith('.json'):
             if graph == 'post':
                 graph = '_POST'
@@ -2046,8 +2041,8 @@ def daemon_http_get(self) -> None:
 
     # show the main blog page
     if html_getreq and \
-       curr_path_str in ('/blog', '/blog/', '/blogs', '/blogs/'):
-        if '/rss.xml' not in curr_path_str:
+       self.path in ('/blog', '/blog/', '/blogs', '/blogs/'):
+        if '/rss.xml' not in self.path:
             curr_session = \
                 establish_session("show the main blog page",
                                   curr_session,
@@ -2087,10 +2082,10 @@ def daemon_http_get(self) -> None:
 
     # show a particular page of blog entries
     # for a particular account
-    if html_getreq and curr_path_str.startswith('/blog/'):
-        if '/rss.xml' not in curr_path_str:
+    if html_getreq and self.path.startswith('/blog/'):
+        if '/rss.xml' not in self.path:
             if show_blog_page(self, authorized,
-                              calling_domain, curr_path_str,
+                              calling_domain, self.path,
                               self.server.base_dir,
                               self.server.http_prefix,
                               self.server.domain,
@@ -2113,8 +2108,8 @@ def daemon_http_get(self) -> None:
 
     if html_getreq and users_in_path:
         # show the person options screen with view/follow/block/report
-        if '?options=' in curr_path_str:
-            show_person_options(self, calling_domain, curr_path_str,
+        if '?options=' in self.path:
+            show_person_options(self, calling_domain, self.path,
                                 self.server.base_dir,
                                 self.server.domain,
                                 self.server.domain_full,
@@ -2133,7 +2128,7 @@ def daemon_http_get(self) -> None:
                                     self.server.http_prefix,
                                     self.server.domain,
                                     self.server.domain_full,
-                                    curr_path_str)
+                                    self.path)
         if blog_filename and nickname:
             post_json_object = load_json(blog_filename)
             if is_blog_post(post_json_object):
@@ -2171,16 +2166,16 @@ def daemon_http_get(self) -> None:
 
     # after selecting a shared item from the left column then show it
     if html_getreq and \
-       '?showshare=' in curr_path_str and '/users/' in curr_path_str:
-        item_id = curr_path_str.split('?showshare=')[1]
+       '?showshare=' in self.path and '/users/' in self.path:
+        item_id = self.path.split('?showshare=')[1]
         if '?' in item_id:
             item_id = item_id.split('?')[0]
         category: str = ''
-        if '?category=' in curr_path_str:
-            category = curr_path_str.split('?category=')[1]
+        if '?category=' in self.path:
+            category = self.path.split('?category=')[1]
         if '?' in category:
             category = category.split('?')[0]
-        users_path = curr_path_str.split('?showshare=')[0]
+        users_path = self.path.split('?showshare=')[0]
         nickname = users_path.replace('/users/', '')
         item_id = urllib.parse.unquote_plus(item_id.strip())
         msg = \
@@ -2218,14 +2213,14 @@ def daemon_http_get(self) -> None:
 
     # after selecting a wanted item from the left column then show it
     if html_getreq and \
-       '?showwanted=' in curr_path_str and '/users/' in curr_path_str:
-        item_id = curr_path_str.split('?showwanted=')[1]
+       '?showwanted=' in self.path and '/users/' in self.path:
+        item_id = self.path.split('?showwanted=')[1]
         if ';' in item_id:
             item_id = item_id.split(';')[0]
-        category = curr_path_str.split('?category=')[1]
+        category = self.path.split('?category=')[1]
         if ';' in category:
             category = category.split(';')[0]
-        users_path = curr_path_str.split('?showwanted=')[0]
+        users_path = self.path.split('?showwanted=')[0]
         nickname = users_path.replace('/users/', '')
         item_id = urllib.parse.unquote_plus(item_id.strip())
         msg = \
@@ -2262,10 +2257,10 @@ def daemon_http_get(self) -> None:
         return
 
     # remove a shared item
-    if html_getreq and '?rmshare=' in curr_path_str:
-        item_id = curr_path_str.split('?rmshare=')[1]
+    if html_getreq and '?rmshare=' in self.path:
+        item_id = self.path.split('?rmshare=')[1]
         item_id = urllib.parse.unquote_plus(item_id.strip())
-        users_path = curr_path_str.split('?rmshare=')[0]
+        users_path = self.path.split('?rmshare=')[0]
         actor = \
             self.server.http_prefix + '://' + \
             self.server.domain_full + users_path
@@ -2297,10 +2292,10 @@ def daemon_http_get(self) -> None:
         return
 
     # remove a wanted item
-    if html_getreq and '?rmwanted=' in curr_path_str:
-        item_id = curr_path_str.split('?rmwanted=')[1]
+    if html_getreq and '?rmwanted=' in self.path:
+        item_id = self.path.split('?rmwanted=')[1]
         item_id = urllib.parse.unquote_plus(item_id.strip())
-        users_path = curr_path_str.split('?rmwanted=')[0]
+        users_path = self.path.split('?rmwanted=')[0]
         actor = \
             self.server.http_prefix + '://' + \
             self.server.domain_full + users_path
@@ -2335,7 +2330,7 @@ def daemon_http_get(self) -> None:
                         '_GET', 'remove shared item done',
                         self.server.debug)
 
-    if curr_path_str.startswith('/terms'):
+    if self.path.startswith('/terms'):
         if calling_domain.endswith('.onion') and \
            self.server.onion_domain:
             msg = html_terms_of_service(self.server.base_dir, 'http',
@@ -2367,9 +2362,9 @@ def daemon_http_get(self) -> None:
 
     # show a list of who you are following
     if (authorized and users_in_path and
-        (curr_path_str.endswith('/followingaccounts') or
-         curr_path_str.endswith('/followingaccounts.csv'))):
-        nickname = get_nickname_from_actor(curr_path_str)
+        (self.path.endswith('/followingaccounts') or
+         self.path.endswith('/followingaccounts.csv'))):
+        nickname = get_nickname_from_actor(self.path)
         if not nickname:
             http_404(self, 124)
             return
@@ -2379,7 +2374,7 @@ def daemon_http_get(self) -> None:
         if not is_a_file(following_filename):
             http_404(self, 125)
             return
-        if curr_path_str.endswith('/followingaccounts.csv'):
+        if self.path.endswith('/followingaccounts.csv'):
             html_getreq: bool = False
             csv_getreq: bool = True
         if html_getreq:
@@ -2409,8 +2404,8 @@ def daemon_http_get(self) -> None:
 
     # show a list of who are your followers
     if authorized and users_in_path and \
-       curr_path_str.endswith('/followersaccounts'):
-        nickname = get_nickname_from_actor(curr_path_str)
+       self.path.endswith('/followersaccounts'):
+        nickname = get_nickname_from_actor(self.path)
         if not nickname:
             http_404(self, 127)
             return
@@ -2445,7 +2440,7 @@ def daemon_http_get(self) -> None:
                         '_GET', 'followers accounts done',
                         self.server.debug)
 
-    if curr_path_str.endswith('/about') or curr_path_str.endswith('/info'):
+    if self.path.endswith('/about') or self.path.endswith('/info'):
         if calling_domain.endswith('.onion') and self.server.onion_domain:
             msg = \
                 html_about(self.server.base_dir, 'http',
@@ -2483,7 +2478,7 @@ def daemon_http_get(self) -> None:
                             self.server.debug)
         return
 
-    if curr_path_str in ('/specification', '/protocol', '/activitypub'):
+    if self.path in ('/specification', '/protocol', '/activitypub'):
         if calling_domain.endswith('.onion') and self.server.onion_domain:
             msg = \
                 html_specification(self.server.base_dir, 'http',
@@ -2522,7 +2517,7 @@ def daemon_http_get(self) -> None:
                             self.server.debug)
         return
 
-    if curr_path_str.endswith('/knowninstances'):
+    if self.path.endswith('/knowninstances'):
         if not authorized:
             http_403(self)
             return
@@ -2570,7 +2565,7 @@ def daemon_http_get(self) -> None:
                             self.server.debug)
         return
 
-    if curr_path_str in ('/manual', '/usermanual', '/userguide'):
+    if self.path in ('/manual', '/usermanual', '/userguide'):
         if calling_domain.endswith('.onion') and self.server.onion_domain:
             msg = \
                 html_manual(self.server.base_dir, 'http',
@@ -2608,8 +2603,8 @@ def daemon_http_get(self) -> None:
         return
 
     if html_getreq and users_in_path and authorized and \
-       curr_path_str.endswith('/accesskeys'):
-        nickname = curr_path_str.split('/users/')[1]
+       self.path.endswith('/accesskeys'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -2638,8 +2633,8 @@ def daemon_http_get(self) -> None:
         return
 
     if html_getreq and users_in_path and authorized and \
-       curr_path_str.endswith('/themedesigner'):
-        nickname = curr_path_str.split('/users/')[1]
+       self.path.endswith('/themedesigner'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -2671,8 +2666,8 @@ def daemon_http_get(self) -> None:
 
     # the initial welcome screen after first logging in
     if html_getreq and authorized and \
-       '/users/' in curr_path_str and curr_path_str.endswith('/welcome'):
-        nickname = curr_path_str.split('/users/')[1]
+       '/users/' in self.path and self.path.endswith('/welcome'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -2693,13 +2688,12 @@ def daemon_http_get(self) -> None:
                                 '_GET', 'show welcome screen',
                                 self.server.debug)
             return
-        curr_path_str = curr_path_str.replace('/welcome', '')
+        self.path = self.path.replace('/welcome', '')
 
     # the welcome screen which allows you to set an avatar image
     if html_getreq and authorized and \
-       '/users/' in curr_path_str and \
-       curr_path_str.endswith('/welcome_profile'):
-        nickname = curr_path_str.split('/users/')[1]
+       '/users/' in self.path and self.path.endswith('/welcome_profile'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -2723,12 +2717,12 @@ def daemon_http_get(self) -> None:
                                 '_GET', 'show welcome profile screen',
                                 self.server.debug)
             return
-        curr_path_str = curr_path_str.replace('/welcome_profile', '')
+        self.path = self.path.replace('/welcome_profile', '')
 
     # the final welcome screen
     if html_getreq and authorized and \
-       '/users/' in curr_path_str and curr_path_str.endswith('/welcome_final'):
-        nickname = curr_path_str.split('/users/')[1]
+       '/users/' in self.path and self.path.endswith('/welcome_final'):
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -2749,20 +2743,20 @@ def daemon_http_get(self) -> None:
                                 '_GET', 'show welcome final screen',
                                 self.server.debug)
             return
-        curr_path_str = curr_path_str.replace('/welcome_final', '')
+        self.path = self.path.replace('/welcome_final', '')
 
     # if not authorized then show the login screen
     login_paths: list[str] = (
         '/login', '/signin', '/signup', '/signon', '/subscription',
         '/subscribe'
     )
-    if html_getreq and curr_path_str not in login_paths and \
-       not is_image_file(curr_path_str) and \
-       curr_path_str != '/' and \
-       not curr_path_str.startswith('/.well-known/protocol-handler') and \
-       curr_path_str != '/users/news/linksmobile' and \
-       curr_path_str != '/users/news/newswiremobile':
-        if redirect_to_login_screen(self, calling_domain, curr_path_str,
+    if html_getreq and self.path not in login_paths and \
+       not is_image_file(self.path) and \
+       self.path != '/' and \
+       not self.path.startswith('/.well-known/protocol-handler') and \
+       self.path != '/users/news/linksmobile' and \
+       self.path != '/users/news/newswiremobile':
+        if redirect_to_login_screen(self, calling_domain, self.path,
                                     self.server.http_prefix,
                                     self.server.domain_full,
                                     self.server.onion_domain,
@@ -2781,12 +2775,12 @@ def daemon_http_get(self) -> None:
     # manifest images used to create a home screen icon
     # when selecting "add to home screen" in browsers
     # which support progressive web apps
-    if curr_path_str in ('/logo72.png', '/logo96.png', '/logo128.png',
-                         '/logo144.png', '/logo150.png', '/logo192.png',
-                         '/logo256.png', '/logo512.png',
-                         '/apple-touch-icon.png'):
+    if self.path in ('/logo72.png', '/logo96.png', '/logo128.png',
+                     '/logo144.png', '/logo150.png', '/logo192.png',
+                     '/logo256.png', '/logo512.png',
+                     '/apple-touch-icon.png'):
         media_filename = \
-            self.server.base_dir + '/img' + curr_path_str
+            self.server.base_dir + '/img' + self.path
         if is_a_file(media_filename):
             if etag_exists(self, media_filename):
                 # The file has not changed
@@ -2822,9 +2816,9 @@ def daemon_http_get(self) -> None:
 
     # manifest images used to show example screenshots
     # for use by app stores
-    if curr_path_str in ('/screenshot1.jpg', '/screenshot2.jpg'):
+    if self.path in ('/screenshot1.jpg', '/screenshot2.jpg'):
         screen_filename = \
-            self.server.base_dir + '/img' + curr_path_str
+            self.server.base_dir + '/img' + self.path
         if is_a_file(screen_filename):
             if etag_exists(self, screen_filename):
                 # The file has not changed
@@ -2859,12 +2853,12 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # image on login screen or qrcode
-    if is_image_file(curr_path_str) and \
-       (string_starts_with(curr_path_str,
+    if is_image_file(self.path) and \
+       (string_starts_with(self.path,
                            ('/login.', '/qrcode.png', '/qrcode_lxmf.png',
                             '/qrcode_ricochet.png', '/qrcode_enigma.png',
                             '/qrcode_briar.png'))):
-        icon_filename = data_dir(self.server.base_dir) + curr_path_str
+        icon_filename = data_dir(self.server.base_dir) + self.path
         if is_a_file(icon_filename):
             if etag_exists(self, icon_filename):
                 # The file has not changed
@@ -2901,12 +2895,12 @@ def daemon_http_get(self) -> None:
 
     # QR code for account handle
     if (users_in_path and
-        (curr_path_str.endswith('/qrcode.png') or
-         curr_path_str.endswith('/qrcode_lxmf.png') or
-         curr_path_str.endswith('/qrcode_ricochet.png') or
-         curr_path_str.endswith('/qrcode_briar.png') or
-         curr_path_str.endswith('/qrcode_enigma.png'))):
-        if show_qrcode(self, calling_domain, curr_path_str,
+        (self.path.endswith('/qrcode.png') or
+         self.path.endswith('/qrcode_lxmf.png') or
+         self.path.endswith('/qrcode_ricochet.png') or
+         self.path.endswith('/qrcode_briar.png') or
+         self.path.endswith('/qrcode_enigma.png'))):
+        if show_qrcode(self, calling_domain, self.path,
                        self.server.base_dir,
                        self.server.domain,
                        self.server.domain_full,
@@ -2925,8 +2919,8 @@ def daemon_http_get(self) -> None:
 
     if users_in_path:
         # search screen banner image
-        if curr_path_str.endswith('/search_banner.png'):
-            if search_screen_banner(self, curr_path_str,
+        if self.path.endswith('/search_banner.png'):
+            if search_screen_banner(self, self.path,
                                     self.server.base_dir,
                                     self.server.domain,
                                     getreq_start_time,
@@ -2936,8 +2930,8 @@ def daemon_http_get(self) -> None:
                 return
 
         # main timeline left column
-        if curr_path_str.endswith('/left_col_image.png'):
-            if column_image(self, 'left', curr_path_str,
+        if self.path.endswith('/left_col_image.png'):
+            if column_image(self, 'left', self.path,
                             self.server.base_dir,
                             self.server.domain,
                             getreq_start_time,
@@ -2947,8 +2941,8 @@ def daemon_http_get(self) -> None:
                 return
 
         # main timeline right column
-        if curr_path_str.endswith('/right_col_image.png'):
-            if column_image(self, 'right', curr_path_str,
+        if self.path.endswith('/right_col_image.png'):
+            if column_image(self, 'right', self.path,
                             self.server.base_dir,
                             self.server.domain,
                             getreq_start_time,
@@ -2961,7 +2955,7 @@ def daemon_http_get(self) -> None:
                         '_GET', 'search screen banner done',
                         self.server.debug)
 
-    if curr_path_str.startswith('/defaultprofilebackground'):
+    if self.path.startswith('/defaultprofilebackground'):
         show_default_profile_background(self, self.server.base_dir,
                                         self.server.theme_name,
                                         getreq_start_time,
@@ -2971,8 +2965,8 @@ def daemon_http_get(self) -> None:
         return
 
     # show a background image on the login or person options page
-    if '-background.' in curr_path_str:
-        if show_background_image(self, curr_path_str,
+    if '-background.' in self.path:
+        if show_background_image(self, self.path,
                                  self.server.base_dir,
                                  getreq_start_time,
                                  self.server.domain_full,
@@ -2985,8 +2979,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # emoji images
-    if '/emoji/' in curr_path_str:
-        show_emoji(self, curr_path_str, self.server.base_dir,
+    if '/emoji/' in self.path:
+        show_emoji(self, self.path, self.server.base_dir,
                    getreq_start_time, self.server.domain_full,
                    self.server.fitness, self.server.debug)
         return
@@ -2998,21 +2992,20 @@ def daemon_http_get(self) -> None:
     # show media
     # Note that this comes before the busy flag to avoid conflicts
     # replace mastoson-style media path
-    if '/system/media_attachments/files/' in curr_path_str:
-        curr_path_str = \
-            curr_path_str.replace('/system/media_attachments/files/',
-                                  '/media/')
-    if '/media/' in curr_path_str:
-        show_media(self, curr_path_str, self.server.base_dir,
+    if '/system/media_attachments/files/' in self.path:
+        self.path = self.path.replace('/system/media_attachments/files/',
+                                      '/media/')
+    if '/media/' in self.path:
+        show_media(self, self.path, self.server.base_dir,
                    getreq_start_time, self.server.fitness,
                    self.server.debug)
         return
 
-    if '/ontologies/' in curr_path_str or \
-       '/data/' in curr_path_str:
-        if not has_users_path(curr_path_str):
+    if '/ontologies/' in self.path or \
+       '/data/' in self.path:
+        if not has_users_path(self.path):
             _get_ontology(self, calling_domain,
-                          curr_path_str, self.server.base_dir,
+                          self.path, self.server.base_dir,
                           getreq_start_time)
             return
 
@@ -3022,8 +3015,8 @@ def daemon_http_get(self) -> None:
 
     # show shared item images
     # Note that this comes before the busy flag to avoid conflicts
-    if '/sharefiles/' in curr_path_str:
-        if show_share_image(self, curr_path_str, self.server.base_dir,
+    if '/sharefiles/' in self.path:
+        if show_share_image(self, self.path, self.server.base_dir,
                             getreq_start_time,
                             self.server.domain_full,
                             self.server.fitness,
@@ -3036,8 +3029,8 @@ def daemon_http_get(self) -> None:
 
     # icon images
     # Note that this comes before the busy flag to avoid conflicts
-    if curr_path_str.startswith('/icons/'):
-        show_icon(self, curr_path_str, self.server.base_dir,
+    if self.path.startswith('/icons/'):
+        show_icon(self, self.path, self.server.base_dir,
                   getreq_start_time, self.server.theme_name,
                   self.server.iconsCache,
                   self.server.domain_full,
@@ -3045,9 +3038,9 @@ def daemon_http_get(self) -> None:
         return
 
     # show images within https://instancedomain/activitypub
-    if curr_path_str.startswith('/activitypub-tutorial-'):
-        if curr_path_str.endswith('.png'):
-            show_specification_image(self, curr_path_str,
+    if self.path.startswith('/activitypub-tutorial-'):
+        if self.path.endswith('.png'):
+            show_specification_image(self, self.path,
                                      self.server.base_dir,
                                      getreq_start_time,
                                      self.server.iconsCache,
@@ -3057,9 +3050,9 @@ def daemon_http_get(self) -> None:
             return
 
     # show images within https://instancedomain/manual
-    if curr_path_str.startswith('/manual-'):
-        if is_image_file(curr_path_str):
-            show_manual_image(self, curr_path_str,
+    if self.path.startswith('/manual-'):
+        if is_image_file(self.path):
+            show_manual_image(self, self.path,
                               self.server.base_dir,
                               getreq_start_time,
                               self.server.iconsCache,
@@ -3070,8 +3063,8 @@ def daemon_http_get(self) -> None:
 
     # help screen images
     # Note that this comes before the busy flag to avoid conflicts
-    if curr_path_str.startswith('/helpimages/'):
-        show_help_screen_image(self, curr_path_str,
+    if self.path.startswith('/helpimages/'):
+        show_help_screen_image(self, self.path,
                                self.server.base_dir,
                                getreq_start_time,
                                self.server.theme_name,
@@ -3086,8 +3079,8 @@ def daemon_http_get(self) -> None:
 
     # cached avatar images
     # Note that this comes before the busy flag to avoid conflicts
-    if curr_path_str.startswith('/avatars/'):
-        show_cached_avatar(self, referer_domain, curr_path_str,
+    if self.path.startswith('/avatars/'):
+        show_cached_avatar(self, referer_domain, self.path,
                            self.server.base_dir,
                            getreq_start_time,
                            self.server.fitness,
@@ -3100,7 +3093,7 @@ def daemon_http_get(self) -> None:
 
     # show avatar or background image
     # Note that this comes before the busy flag to avoid conflicts
-    if show_avatar_or_banner(self, referer_domain, curr_path_str,
+    if show_avatar_or_banner(self, referer_domain, self.path,
                              self.server.base_dir,
                              self.server.domain,
                              getreq_start_time,
@@ -3132,7 +3125,7 @@ def daemon_http_get(self) -> None:
                         '_GET', 'GET busy time',
                         self.server.debug)
 
-    if not permitted_dir(curr_path_str):
+    if not permitted_dir(self.path):
         if self.server.debug:
             print('DEBUG: GET Not permitted')
         http_404(self, 133)
@@ -3141,7 +3134,7 @@ def daemon_http_get(self) -> None:
 
     # get webfinger endpoint for a person
     if get_webfinger(self, calling_domain, referer_domain, cookie,
-                     curr_path_str, self.server.debug,
+                     self.path, self.server.debug,
                      self.server.onion_domain,
                      self.server.i2p_domain,
                      self.server.yggdrasil_domain,
@@ -3161,7 +3154,7 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # show the login screen
-    if show_login_screen(curr_path_str, authorized,
+    if show_login_screen(self.path, authorized,
                          self.server.news_instance,
                          self.server.translate,
                          self.server.base_dir,
@@ -3177,7 +3170,7 @@ def daemon_http_get(self) -> None:
         return
 
     # show the news front page
-    if curr_path_str == '/' and \
+    if self.path == '/' and \
        not authorized and \
        self.server.news_instance:
         news_url = get_instance_url(calling_domain,
@@ -3199,13 +3192,13 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # the newswire screen on mobile
-    if html_getreq and curr_path_str.startswith('/users/') and \
-       curr_path_str.endswith('/newswiremobile'):
+    if html_getreq and self.path.startswith('/users/') and \
+       self.path.endswith('/newswiremobile'):
         if (authorized or
             (not authorized and
-             curr_path_str.startswith('/users/news/') and
+             self.path.startswith('/users/news/') and
              self.server.news_instance)):
-            nickname = get_nickname_from_actor(curr_path_str)
+            nickname = get_nickname_from_actor(self.path)
             if not nickname:
                 http_404(self, 134)
                 self.server.getreq_busy = False
@@ -3241,13 +3234,13 @@ def daemon_http_get(self) -> None:
             self.server.getreq_busy = False
             return
 
-    if html_getreq and curr_path_str.startswith('/users/') and \
-       curr_path_str.endswith('/linksmobile'):
+    if html_getreq and self.path.startswith('/users/') and \
+       self.path.endswith('/linksmobile'):
         if (authorized or
             (not authorized and
-             curr_path_str.startswith('/users/news/') and
+             self.path.startswith('/users/news/') and
              self.server.news_instance)):
-            nickname = get_nickname_from_actor(curr_path_str)
+            nickname = get_nickname_from_actor(self.path)
             if not nickname:
                 http_404(self, 135)
                 self.server.getreq_busy = False
@@ -3281,18 +3274,18 @@ def daemon_http_get(self) -> None:
             self.server.getreq_busy = False
             return
 
-    if '?remotetag=' in curr_path_str and \
-       '/users/' in curr_path_str and authorized:
-        actor = curr_path_str.split('?remotetag=')[0]
+    if '?remotetag=' in self.path and \
+       '/users/' in self.path and authorized:
+        actor = self.path.split('?remotetag=')[0]
         nickname = get_nickname_from_actor(actor)
-        hashtag_url = curr_path_str.split('?remotetag=')[1]
+        hashtag_url = self.path.split('?remotetag=')[1]
         if ';' in hashtag_url:
             hashtag_url = hashtag_url.split(';')[0]
         hashtag_url = hashtag_url.replace('--', '/')
 
         page_number: int = 1
-        if ';page=' in curr_path_str:
-            page_number_str = curr_path_str.split(';page=')[1]
+        if ';page=' in self.path:
+            page_number_str = self.path.split(';page=')[1]
             if ';' in page_number_str:
                 page_number_str = page_number_str.split(';')[0]
             if page_number_str.isdigit():
@@ -3374,19 +3367,19 @@ def daemon_http_get(self) -> None:
             redirect_headers(self, hashtag_url, None, calling_domain, 303)
         return
 
-    if curr_path_str.startswith('/labels/'):
+    if self.path.startswith('/labels/'):
         # TODO
-        # label_str = curr_path_str.split('/labels/')[1]
+        # label_str = self.path.split('/labels/')[1]
         self.server.getreq_busy = False
         http_404(self, 720)
         return
 
     # hashtag search
-    if curr_path_str.startswith('/tags/') or \
-       (authorized and '/tags/' in curr_path_str):
-        if curr_path_str.startswith('/tags/rss2/'):
+    if self.path.startswith('/tags/') or \
+       (authorized and '/tags/' in self.path):
+        if self.path.startswith('/tags/rss2/'):
             hashtag_search_rss2(self, calling_domain,
-                                curr_path_str, cookie,
+                                self.path, cookie,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -3403,7 +3396,7 @@ def daemon_http_get(self) -> None:
             return
         if not html_getreq:
             hashtag_search_json2(self, calling_domain, referer_domain,
-                                 curr_path_str, cookie,
+                                 self.path, cookie,
                                  self.server.base_dir,
                                  self.server.http_prefix,
                                  self.server.domain,
@@ -3419,7 +3412,7 @@ def daemon_http_get(self) -> None:
             self.server.getreq_busy = False
             return
         hashtag_search2(self, calling_domain,
-                        curr_path_str, cookie,
+                        self.path, cookie,
                         self.server.base_dir,
                         self.server.http_prefix,
                         self.server.domain,
@@ -3465,10 +3458,10 @@ def daemon_http_get(self) -> None:
         return
 
     # hashtag map kml
-    if curr_path_str.startswith('/tagmaps/') or \
-       (authorized and '/tagmaps/' in curr_path_str):
+    if self.path.startswith('/tagmaps/') or \
+       (authorized and '/tagmaps/' in self.path):
         map_str = \
-            map_format_from_tagmaps_path(self.server.base_dir, curr_path_str,
+            map_format_from_tagmaps_path(self.server.base_dir, self.path,
                                          self.server.map_format,
                                          self.server.domain,
                                          self.server.session)
@@ -3496,9 +3489,9 @@ def daemon_http_get(self) -> None:
 
     # hide announces button in the web interface
     if html_getreq and users_in_path and \
-       curr_path_str.endswith('/hideannounces') and \
+       self.path.endswith('/hideannounces') and \
        authorized:
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -3510,15 +3503,15 @@ def daemon_http_get(self) -> None:
         hide_announces_filename = \
             data_dir(self.server.base_dir) + '/hide_announces.json'
         save_json(self.server.hide_announces, hide_announces_filename)
-        curr_path_str = get_default_path(self.server.media_instance,
-                                         self.server.blogs_instance,
-                                         nickname)
+        self.path = get_default_path(self.server.media_instance,
+                                     self.server.blogs_instance,
+                                     nickname)
 
     # show or hide buttons in the web interface
     if html_getreq and users_in_path and \
-       curr_path_str.endswith('/minimal') and \
+       self.path.endswith('/minimal') and \
        authorized:
-        nickname = curr_path_str.split('/users/')[1]
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -3527,19 +3520,19 @@ def daemon_http_get(self) -> None:
                                  self.server.domain, nickname)
         set_minimal(self.server.base_dir,
                     self.server.domain, nickname, not_min)
-        curr_path_str = get_default_path(self.server.media_instance,
-                                         self.server.blogs_instance,
-                                         nickname)
+        self.path = get_default_path(self.server.media_instance,
+                                     self.server.blogs_instance,
+                                     nickname)
 
     # search for a fediverse address, shared item or emoji
     # from the web interface by selecting search icon
     if html_getreq and users_in_path:
-        if curr_path_str.endswith('/search') or \
-           '/search?' in curr_path_str:
-            if '?' in curr_path_str:
-                curr_path_str = curr_path_str.split('?')[0]
+        if self.path.endswith('/search') or \
+           '/search?' in self.path:
+            if '?' in self.path:
+                self.path = self.path.split('?')[0]
 
-            nickname = curr_path_str.split('/users/')[1]
+            nickname = self.path.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -3551,7 +3544,7 @@ def daemon_http_get(self) -> None:
 
             # show the search screen
             msg = html_search(self.server.translate,
-                              self.server.base_dir, curr_path_str,
+                              self.server.base_dir, self.path,
                               self.server.domain,
                               self.server.default_timeline,
                               self.server.theme_name,
@@ -3570,9 +3563,9 @@ def daemon_http_get(self) -> None:
             return
 
     # show a hashtag category from the search screen
-    if html_getreq and '/category/' in curr_path_str:
+    if html_getreq and '/category/' in self.path:
         msg = html_search_hashtag_category(self.server.translate,
-                                           self.server.base_dir, curr_path_str,
+                                           self.server.base_dir, self.path,
                                            self.server.domain,
                                            self.server.theme_name)
         if msg:
@@ -3593,8 +3586,8 @@ def daemon_http_get(self) -> None:
 
     # Show the html calendar for a user
     if html_getreq and users_in_path:
-        if '/calendar' in curr_path_str:
-            nickname = curr_path_str.split('/users/')[1]
+        if '/calendar' in self.path:
+            nickname = self.path.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -3607,7 +3600,7 @@ def daemon_http_get(self) -> None:
             # show the calendar screen
             msg = html_calendar(self.server.person_cache,
                                 self.server.translate,
-                                self.server.base_dir, curr_path_str,
+                                self.server.base_dir, self.path,
                                 self.server.http_prefix,
                                 self.server.domain_full,
                                 self.server.text_mode_banner,
@@ -3623,7 +3616,7 @@ def daemon_http_get(self) -> None:
             if msg:
                 msg = msg.encode('utf-8')
                 msglen = len(msg)
-                if 'ical=true' in curr_path_str:
+                if 'ical=true' in self.path:
                     set_headers(self, 'text/calendar',
                                 msglen, cookie, calling_domain,
                                       False)
@@ -3642,8 +3635,8 @@ def daemon_http_get(self) -> None:
 
     # Show the icalendar for a user
     if icalendar_getreq and users_in_path:
-        if '/calendar' in curr_path_str:
-            nickname = curr_path_str.split('/users/')[1]
+        if '/calendar' in self.path:
+            nickname = self.path.split('/users/')[1]
             if '/' in nickname:
                 nickname = nickname.split('/')[0]
             if ':' in nickname:
@@ -3656,7 +3649,7 @@ def daemon_http_get(self) -> None:
             # show the calendar screen
             msg = html_calendar(self.server.person_cache,
                                 self.server.translate,
-                                self.server.base_dir, curr_path_str,
+                                self.server.base_dir, self.path,
                                 self.server.http_prefix,
                                 self.server.domain_full,
                                 self.server.text_mode_banner,
@@ -3691,10 +3684,10 @@ def daemon_http_get(self) -> None:
 
     # Show confirmation for deleting a calendar event
     if html_getreq and users_in_path:
-        if '/eventdelete' in curr_path_str and \
-           '?time=' in curr_path_str and \
-           '?eventid=' in curr_path_str:
-            if _confirm_delete_event(self, calling_domain, curr_path_str,
+        if '/eventdelete' in self.path and \
+           '?time=' in self.path and \
+           '?eventid=' in self.path:
+            if _confirm_delete_event(self, calling_domain, self.path,
                                      self.server.base_dir,
                                      self.server.http_prefix,
                                      cookie,
@@ -3713,12 +3706,12 @@ def daemon_http_get(self) -> None:
 
     # search for emoji by name
     if html_getreq and users_in_path:
-        if curr_path_str.endswith('/searchemoji'):
+        if self.path.endswith('/searchemoji'):
             # show the search screen
             msg = \
                 html_search_emoji_text_entry(self.server.translate,
                                              self.server.base_dir,
-                                             curr_path_str).encode('utf-8')
+                                             self.path).encode('utf-8')
             msglen = len(msg)
             set_headers(self, 'text/html', msglen,
                         cookie, calling_domain, False)
@@ -3734,12 +3727,12 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     repeat_private: bool = False
-    if html_getreq and '?repeatprivate=' in curr_path_str:
+    if html_getreq and '?repeatprivate=' in self.path:
         repeat_private = True
-        curr_path_str = curr_path_str.replace('?repeatprivate=', '?repeat=')
+        self.path = self.path.replace('?repeatprivate=', '?repeat=')
     # announce/repeat button was pressed
-    if authorized and html_getreq and '?repeat=' in curr_path_str:
-        announce_button(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?repeat=' in self.path:
+        announce_button(self, calling_domain, self.path,
                         self.server.base_dir,
                         cookie, proxy_type,
                         self.server.http_prefix,
@@ -3796,13 +3789,12 @@ def daemon_http_get(self) -> None:
                         '_GET', 'show announce done',
                         self.server.debug)
 
-    if authorized and html_getreq and '?unrepeatprivate=' in curr_path_str:
-        curr_path_str = \
-            curr_path_str.replace('?unrepeatprivate=', '?unrepeat=')
+    if authorized and html_getreq and '?unrepeatprivate=' in self.path:
+        self.path = self.path.replace('?unrepeatprivate=', '?unrepeat=')
 
     # undo an announce/repeat from the web interface
-    if authorized and html_getreq and '?unrepeat=' in curr_path_str:
-        announce_button_undo(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?unrepeat=' in self.path:
+        announce_button_undo(self, calling_domain, self.path,
                              self.server.base_dir,
                              cookie, proxy_type,
                              self.server.http_prefix,
@@ -3829,9 +3821,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # send a newswire moderation vote from the web interface
-    if authorized and '/newswirevote=' in curr_path_str and \
-       curr_path_str.startswith('/users/'):
-        newswire_vote(self, calling_domain, curr_path_str,
+    if authorized and '/newswirevote=' in self.path and \
+       self.path.startswith('/users/'):
+        newswire_vote(self, calling_domain, self.path,
                       cookie,
                       self.server.base_dir,
                       self.server.http_prefix,
@@ -3848,9 +3840,9 @@ def daemon_http_get(self) -> None:
         return
 
     # send a newswire moderation unvote from the web interface
-    if authorized and '/newswireunvote=' in curr_path_str and \
-       curr_path_str.startswith('/users/'):
-        newswire_unvote(self, calling_domain, curr_path_str,
+    if authorized and '/newswireunvote=' in self.path and \
+       self.path.startswith('/users/'):
+        newswire_unvote(self, calling_domain, self.path,
                         cookie,
                         self.server.base_dir,
                         self.server.http_prefix,
@@ -3867,9 +3859,9 @@ def daemon_http_get(self) -> None:
         return
 
     # send a follow request approval from the web interface
-    if authorized and '/followapprove=' in curr_path_str and \
-       curr_path_str.startswith('/users/'):
-        follow_approve_button(self, calling_domain, curr_path_str,
+    if authorized and '/followapprove=' in self.path and \
+       self.path.startswith('/users/'):
+        follow_approve_button(self, calling_domain, self.path,
                               cookie,
                               self.server.base_dir,
                               self.server.http_prefix,
@@ -3907,9 +3899,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # deny a follow request from the web interface
-    if authorized and '/followdeny=' in curr_path_str and \
-       curr_path_str.startswith('/users/'):
-        follow_deny_button(self, calling_domain, curr_path_str,
+    if authorized and '/followdeny=' in self.path and \
+       self.path.startswith('/users/'):
+        follow_deny_button(self, calling_domain, self.path,
                            cookie,
                            self.server.base_dir,
                            self.server.http_prefix,
@@ -3945,8 +3937,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # like from the web interface icon
-    if authorized and html_getreq and '?like=' in curr_path_str:
-        like_button(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?like=' in self.path:
+        like_button(self, calling_domain, self.path,
                     self.server.base_dir,
                     self.server.http_prefix,
                     self.server.domain,
@@ -4000,8 +3992,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # undo a like from the web interface icon
-    if authorized and html_getreq and '?unlike=' in curr_path_str:
-        like_button_undo(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?unlike=' in self.path:
+        like_button_undo(self, calling_domain, self.path,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain,
@@ -4055,9 +4047,9 @@ def daemon_http_get(self) -> None:
 
     # emoji reaction from the web interface icon
     if authorized and html_getreq and \
-       '?react=' in curr_path_str and \
-       '?actor=' in curr_path_str:
-        reaction_button(self, calling_domain, curr_path_str,
+       '?react=' in self.path and \
+       '?actor=' in self.path:
+        reaction_button(self, calling_domain, self.path,
                         self.server.base_dir,
                         self.server.http_prefix,
                         self.server.domain,
@@ -4111,9 +4103,9 @@ def daemon_http_get(self) -> None:
 
     # undo an emoji reaction from the web interface icon
     if authorized and html_getreq and \
-       '?unreact=' in curr_path_str and \
-       '?actor=' in curr_path_str:
-        reaction_button_undo(self, calling_domain, curr_path_str,
+       '?unreact=' in self.path and \
+       '?actor=' in self.path:
+        reaction_button_undo(self, calling_domain, self.path,
                              self.server.base_dir,
                              self.server.http_prefix,
                              self.server.domain,
@@ -4165,8 +4157,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # bookmark from the web interface icon
-    if authorized and html_getreq and '?bookmark=' in curr_path_str:
-        bookmark_button(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?bookmark=' in self.path:
+        bookmark_button(self, calling_domain, self.path,
                         self.server.base_dir,
                         self.server.http_prefix,
                         self.server.domain,
@@ -4220,8 +4212,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # emoji recation from the web interface bottom icon
-    if authorized and html_getreq and '?selreact=' in curr_path_str:
-        reaction_picker2(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?selreact=' in self.path:
+        reaction_picker2(self, calling_domain, self.path,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain,
@@ -4268,8 +4260,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # undo a bookmark from the web interface icon
-    if authorized and html_getreq and '?unbookmark=' in curr_path_str:
-        bookmark_button_undo(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?unbookmark=' in self.path:
+        bookmark_button_undo(self, calling_domain, self.path,
                              self.server.base_dir,
                              self.server.http_prefix,
                              self.server.domain,
@@ -4323,8 +4315,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # delete button is pressed on a post
-    if authorized and html_getreq and '?delete=' in curr_path_str:
-        delete_button(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?delete=' in self.path:
+        delete_button(self, calling_domain, self.path,
                       self.server.base_dir,
                       self.server.http_prefix,
                       self.server.domain_full,
@@ -4373,8 +4365,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # The mute button is pressed
-    if authorized and html_getreq and '?mute=' in curr_path_str:
-        mute_button(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?mute=' in self.path:
+        mute_button(self, calling_domain, self.path,
                     self.server.base_dir,
                     self.server.http_prefix,
                     self.server.domain,
@@ -4423,8 +4415,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # unmute a post from the web interface icon
-    if authorized and html_getreq and '?unmute=' in curr_path_str:
-        mute_button_undo(self, calling_domain, curr_path_str,
+    if authorized and html_getreq and '?unmute=' in self.path:
+        mute_button_undo(self, calling_domain, self.path,
                          self.server.base_dir,
                          self.server.http_prefix,
                          self.server.domain,
@@ -4481,17 +4473,17 @@ def daemon_http_get(self) -> None:
     conversation_id = None
     convthread_id = None
     if html_getreq:
-        if '?conversationId=' in curr_path_str:
-            conversation_id = curr_path_str.split('?conversationId=')[1]
+        if '?conversationId=' in self.path:
+            conversation_id = self.path.split('?conversationId=')[1]
             if '?' in conversation_id:
                 conversation_id = conversation_id.split('?')[0]
-        if '?convthreadId=' in curr_path_str:
-            convthread_id = curr_path_str.split('?convthreadId=')[1]
+        if '?convthreadId=' in self.path:
+            convthread_id = self.path.split('?convthreadId=')[1]
             if '?' in convthread_id:
                 convthread_id = convthread_id.split('?')[0]
         # public reply
-        if '?replyto=' in curr_path_str:
-            in_reply_to_url = curr_path_str.split('?replyto=')[1]
+        if '?replyto=' in self.path:
+            in_reply_to_url = self.path.split('?replyto=')[1]
             if '?' in in_reply_to_url:
                 mentions_list = in_reply_to_url.split('?')
                 for ment in mentions_list:
@@ -4507,17 +4499,16 @@ def daemon_http_get(self) -> None:
                             reply_page_number = int(reply_page_str)
                 in_reply_to_url = mentions_list[0]
             if not self.server.public_replies_unlisted:
-                curr_path_str = \
-                    curr_path_str.split('?replyto=')[0] + '/newpost'
+                self.path = self.path.split('?replyto=')[0] + '/newpost'
             else:
-                curr_path_str = \
-                    curr_path_str.split('?replyto=')[0] + '/newunlisted'
+                self.path = \
+                    self.path.split('?replyto=')[0] + '/newunlisted'
             if self.server.debug:
-                print('DEBUG: replyto path ' + curr_path_str)
+                print('DEBUG: replyto path ' + self.path)
 
         # unlisted reply
-        if '?replyunlisted=' in curr_path_str:
-            in_reply_to_url = curr_path_str.split('?replyunlisted=')[1]
+        if '?replyunlisted=' in self.path:
+            in_reply_to_url = self.path.split('?replyunlisted=')[1]
             if '?' in in_reply_to_url:
                 mentions_list = in_reply_to_url.split('?')
                 for ment in mentions_list:
@@ -4532,14 +4523,14 @@ def daemon_http_get(self) -> None:
                         if reply_page_str.isdigit():
                             reply_page_number = int(reply_page_str)
                 in_reply_to_url = mentions_list[0]
-            curr_path_str = \
-                curr_path_str.split('?replyunlisted=')[0] + '/newunlisted'
+            self.path = \
+                self.path.split('?replyunlisted=')[0] + '/newunlisted'
             if self.server.debug:
-                print('DEBUG: replyunlisted path ' + curr_path_str)
+                print('DEBUG: replyunlisted path ' + self.path)
 
         # reply to followers
-        if '?replyfollowers=' in curr_path_str:
-            in_reply_to_url = curr_path_str.split('?replyfollowers=')[1]
+        if '?replyfollowers=' in self.path:
+            in_reply_to_url = self.path.split('?replyfollowers=')[1]
             if '?' in in_reply_to_url:
                 mentions_list = in_reply_to_url.split('?')
                 for ment in mentions_list:
@@ -4555,20 +4546,20 @@ def daemon_http_get(self) -> None:
                         if reply_page_str.isdigit():
                             reply_page_number = int(reply_page_str)
                 in_reply_to_url = mentions_list[0]
-            curr_path_str = curr_path_str.split('?replyfollowers=')[0] + \
+            self.path = self.path.split('?replyfollowers=')[0] + \
                 '/newfollowers'
             if self.server.debug:
-                print('DEBUG: replyfollowers path ' + curr_path_str)
+                print('DEBUG: replyfollowers path ' + self.path)
 
         # replying as a direct message,
         # for moderation posts or the dm timeline
         reply_is_chat: bool = False
-        if '?replydm=' in curr_path_str or '?replychat=' in curr_path_str:
+        if '?replydm=' in self.path or '?replychat=' in self.path:
             reply_type = 'replydm'
-            if '?replychat=' in curr_path_str:
+            if '?replychat=' in self.path:
                 reply_type = 'replychat'
                 reply_is_chat = True
-            in_reply_to_url = curr_path_str.split('?' + reply_type + '=')[1]
+            in_reply_to_url = self.path.split('?' + reply_type + '=')[1]
             in_reply_to_url = urllib.parse.unquote_plus(in_reply_to_url)
             if '?' in in_reply_to_url:
                 # multiple parameters
@@ -4608,23 +4599,23 @@ def daemon_http_get(self) -> None:
                     share_description = \
                         share_description.replace('_', ' ')
 
-            curr_path_str = \
-                curr_path_str.split('?' + reply_type + '=')[0] + '/newdm'
+            self.path = \
+                self.path.split('?' + reply_type + '=')[0] + '/newdm'
             if self.server.debug:
-                print('DEBUG: ' + reply_type + ' path ' + curr_path_str)
+                print('DEBUG: ' + reply_type + ' path ' + self.path)
 
         # Edit a blog post
         if authorized and \
-           '/users/' in curr_path_str and \
-           '?editblogpost=' in curr_path_str and \
-           ';actor=' in curr_path_str:
-            message_id = curr_path_str.split('?editblogpost=')[1]
+           '/users/' in self.path and \
+           '?editblogpost=' in self.path and \
+           ';actor=' in self.path:
+            message_id = self.path.split('?editblogpost=')[1]
             if ';' in message_id:
                 message_id = message_id.split(';')[0]
-            actor = curr_path_str.split(';actor=')[1]
+            actor = self.path.split(';actor=')[1]
             if ';' in actor:
                 actor = actor.split(';')[0]
-            nickname = get_nickname_from_actor(curr_path_str.split('?')[0])
+            nickname = get_nickname_from_actor(self.path.split('?')[0])
             if not nickname:
                 http_404(self, 139)
                 self.server.getreq_busy = False
@@ -4637,7 +4628,7 @@ def daemon_http_get(self) -> None:
                 msg = html_edit_blog(self.server.media_instance,
                                      self.server.translate,
                                      self.server.base_dir,
-                                     curr_path_str, reply_page_number,
+                                     self.path, reply_page_number,
                                      nickname, self.server.domain,
                                      post_url,
                                      self.server.system_language)
@@ -4653,27 +4644,27 @@ def daemon_http_get(self) -> None:
         # Edit a post
         edit_post_params = {}
         if authorized and \
-           '/users/' in curr_path_str and \
-           '?postedit=' in curr_path_str and \
-           ';scope=' in curr_path_str and \
-           ';actor=' in curr_path_str:
-            post_scope = curr_path_str.split(';scope=')[1]
+           '/users/' in self.path and \
+           '?postedit=' in self.path and \
+           ';scope=' in self.path and \
+           ';actor=' in self.path:
+            post_scope = self.path.split(';scope=')[1]
             if ';' in post_scope:
                 post_scope = post_scope.split(';')[0]
             edit_post_params['scope'] = post_scope
-            message_id = curr_path_str.split('?postedit=')[1]
+            message_id = self.path.split('?postedit=')[1]
             if ';' in message_id:
                 message_id = message_id.split(';')[0]
-            if ';replyTo=' in curr_path_str:
-                reply_to = curr_path_str.split(';replyTo=')[1]
+            if ';replyTo=' in self.path:
+                reply_to = self.path.split(';replyTo=')[1]
                 if ';' in reply_to:
                     reply_to = message_id.split(';')[0]
                 edit_post_params['replyTo'] = reply_to
-            actor = curr_path_str.split(';actor=')[1]
+            actor = self.path.split(';actor=')[1]
             if ';' in actor:
                 actor = actor.split(';')[0]
             edit_post_params['actor'] = actor
-            nickname = get_nickname_from_actor(curr_path_str.split('?')[0])
+            nickname = get_nickname_from_actor(self.path.split('?')[0])
             edit_post_params['nickname'] = nickname
             if not nickname:
                 http_404(self, 140)
@@ -4692,17 +4683,17 @@ def daemon_http_get(self) -> None:
             new_post_scope = post_scope
             if post_scope == 'public':
                 new_post_scope = 'post'
-            curr_path_str = '/users/' + nickname + '/new' + new_post_scope
+            self.path = '/users/' + nickname + '/new' + new_post_scope
 
         # list of known crawlers accessing nodeinfo or masto API
-        if _show_known_crawlers(self, calling_domain, curr_path_str,
+        if _show_known_crawlers(self, calling_domain, self.path,
                                 self.server.base_dir,
                                 self.server.known_crawlers):
             self.server.getreq_busy = False
             return
 
         # edit profile in web interface
-        if edit_profile2(self, calling_domain, curr_path_str,
+        if edit_profile2(self, calling_domain, self.path,
                          self.server.translate,
                          self.server.base_dir,
                          self.server.domain,
@@ -4735,7 +4726,7 @@ def daemon_http_get(self) -> None:
             return
 
         # edit links from the left column of the timeline in web interface
-        if edit_links2(self, calling_domain, curr_path_str,
+        if edit_links2(self, calling_domain, self.path,
                        self.server.translate,
                        self.server.base_dir,
                        self.server.domain,
@@ -4748,7 +4739,7 @@ def daemon_http_get(self) -> None:
             return
 
         # edit newswire from the right column of the timeline
-        if edit_newswire2(self, calling_domain, curr_path_str,
+        if edit_newswire2(self, calling_domain, self.path,
                           self.server.translate,
                           self.server.base_dir,
                           self.server.domain, cookie,
@@ -4761,7 +4752,7 @@ def daemon_http_get(self) -> None:
             return
 
         # edit news post
-        if edit_news_post2(self, calling_domain, curr_path_str,
+        if edit_news_post2(self, calling_domain, self.path,
                            self.server.translate,
                            self.server.base_dir,
                            self.server.http_prefix,
@@ -4772,7 +4763,7 @@ def daemon_http_get(self) -> None:
             return
 
         if show_new_post(self, edit_post_params,
-                         calling_domain, curr_path_str,
+                         calling_domain, self.path,
                          self.server.media_instance,
                          self.server.translate,
                          self.server.base_dir,
@@ -4832,7 +4823,7 @@ def daemon_http_get(self) -> None:
     # get an individual post from the path /@nickname/statusnumber
     if show_individual_at_post(self, ssml_getreq, authorized,
                                calling_domain, referer_domain,
-                               curr_path_str,
+                               self.path,
                                self.server.base_dir,
                                self.server.http_prefix,
                                self.server.domain,
@@ -4878,7 +4869,7 @@ def daemon_http_get(self) -> None:
 
     # show the likers of a post
     if show_likers_of_post(self, authorized,
-                           calling_domain, curr_path_str,
+                           calling_domain, self.path,
                            self.server.base_dir,
                            self.server.http_prefix,
                            self.server.domain,
@@ -4920,7 +4911,7 @@ def daemon_http_get(self) -> None:
 
     # show the announcers/repeaters of a post
     if show_announcers_of_post(self, authorized,
-                               calling_domain, curr_path_str,
+                               calling_domain, self.path,
                                self.server.base_dir,
                                self.server.http_prefix,
                                self.server.domain,
@@ -4965,11 +4956,11 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get replies to a post /users/nickname/statuses/number/replies
-    if curr_path_str.endswith('/replies') or \
-       ('/replies?' in curr_path_str and 'page=' in curr_path_str):
+    if self.path.endswith('/replies') or \
+       ('/replies?' in self.path and 'page=' in self.path):
         if show_replies_to_post(self, authorized,
                                 calling_domain, referer_domain,
-                                curr_path_str,
+                                self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -5017,9 +5008,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # roles on profile screen
-    if curr_path_str.endswith('/roles') and users_in_path:
+    if self.path.endswith('/roles') and users_in_path:
         if show_roles(self, calling_domain, referer_domain,
-                      curr_path_str,
+                      self.path,
                       self.server.base_dir,
                       self.server.http_prefix,
                       self.server.domain,
@@ -5076,9 +5067,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # show skills on the profile page
-    if curr_path_str.endswith('/skills') and users_in_path:
+    if self.path.endswith('/skills') and users_in_path:
         if show_skills(self, calling_domain, referer_domain,
-                       curr_path_str,
+                       self.path,
                        self.server.base_dir,
                        self.server.http_prefix,
                        self.server.domain,
@@ -5135,10 +5126,10 @@ def daemon_http_get(self) -> None:
                         '_GET', 'show skills done',
                         self.server.debug)
 
-    if '?notifypost=' in curr_path_str and users_in_path and authorized:
+    if '?notifypost=' in self.path and users_in_path and authorized:
         if show_notify_post(self, authorized,
                             calling_domain, referer_domain,
-                            curr_path_str,
+                            self.path,
                             self.server.base_dir,
                             self.server.http_prefix,
                             self.server.domain,
@@ -5183,10 +5174,10 @@ def daemon_http_get(self) -> None:
 
     # get an individual post from the path
     # /users/nickname/statuses/number
-    if '/statuses/' in curr_path_str and users_in_path:
+    if '/statuses/' in self.path and users_in_path:
         if show_individual_post(self, ssml_getreq, authorized,
                                 calling_domain, referer_domain,
-                                curr_path_str,
+                                self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -5235,10 +5226,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the inbox timeline for a given person
-    if curr_path_str.endswith('/inbox') or '/inbox?page=' in curr_path_str:
+    if self.path.endswith('/inbox') or '/inbox?page=' in self.path:
         if show_inbox(self, authorized,
                       calling_domain, referer_domain,
-                      curr_path_str,
+                      self.path,
                       self.server.base_dir,
                       self.server.http_prefix,
                       self.server.domain,
@@ -5299,10 +5290,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the direct messages timeline for a given person
-    if curr_path_str.endswith('/dm') or '/dm?page=' in curr_path_str:
+    if self.path.endswith('/dm') or '/dm?page=' in self.path:
         if show_dms(self, authorized,
                     calling_domain, referer_domain,
-                    curr_path_str,
+                    self.path,
                     self.server.base_dir,
                     self.server.http_prefix,
                     self.server.domain,
@@ -5361,11 +5352,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the replies timeline for a given person
-    if curr_path_str.endswith('/tlreplies') or \
-       '/tlreplies?page=' in curr_path_str:
+    if self.path.endswith('/tlreplies') or '/tlreplies?page=' in self.path:
         if show_replies(self, authorized,
                         calling_domain, referer_domain,
-                        curr_path_str,
+                        self.path,
                         self.server.base_dir,
                         self.server.http_prefix,
                         self.server.domain,
@@ -5424,10 +5414,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the media timeline for a given person
-    if curr_path_str.endswith('/tlmedia') or '/tlmedia?page=' in curr_path_str:
+    if self.path.endswith('/tlmedia') or '/tlmedia?page=' in self.path:
         if show_media_timeline(self, authorized,
                                calling_domain, referer_domain,
-                               curr_path_str,
+                               self.path,
                                self.server.base_dir,
                                self.server.http_prefix,
                                self.server.domain,
@@ -5488,10 +5478,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the blogs for a given person
-    if curr_path_str.endswith('/tlblogs') or '/tlblogs?page=' in curr_path_str:
+    if self.path.endswith('/tlblogs') or '/tlblogs?page=' in self.path:
         if show_blogs_timeline(self, authorized,
                                calling_domain, referer_domain,
-                               curr_path_str,
+                               self.path,
                                self.server.base_dir,
                                self.server.http_prefix,
                                self.server.domain,
@@ -5551,10 +5541,10 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the news for a given person
-    if curr_path_str.endswith('/tlnews') or '/tlnews?page=' in curr_path_str:
+    if self.path.endswith('/tlnews') or '/tlnews?page=' in self.path:
         if show_news_timeline(self, authorized,
                               calling_domain, referer_domain,
-                              curr_path_str,
+                              self.path,
                               self.server.base_dir,
                               self.server.http_prefix,
                               self.server.domain,
@@ -5611,11 +5601,11 @@ def daemon_http_get(self) -> None:
             return
 
     # get features (local blogs) for a given person
-    if curr_path_str.endswith('/tlfeatures') or \
-       '/tlfeatures?page=' in curr_path_str:
+    if self.path.endswith('/tlfeatures') or \
+       '/tlfeatures?page=' in self.path:
         if show_features_timeline(self, authorized,
                                   calling_domain, referer_domain,
-                                  curr_path_str,
+                                  self.path,
                                   self.server.base_dir,
                                   self.server.http_prefix,
                                   self.server.domain,
@@ -5676,10 +5666,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the shared items timeline for a given person
-    if curr_path_str.endswith('/tlshares') or \
-       '/tlshares?page=' in curr_path_str:
+    if self.path.endswith('/tlshares') or '/tlshares?page=' in self.path:
         if show_shares_timeline(self, authorized,
-                                calling_domain, curr_path_str,
+                                calling_domain, self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -5731,10 +5720,9 @@ def daemon_http_get(self) -> None:
             return
 
     # get the wanted items timeline for a given person
-    if curr_path_str.endswith('/tlwanted') or \
-       '/tlwanted?page=' in curr_path_str:
+    if self.path.endswith('/tlwanted') or '/tlwanted?page=' in self.path:
         if show_wanted_timeline(self, authorized,
-                                calling_domain, curr_path_str,
+                                calling_domain, self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -5791,9 +5779,9 @@ def daemon_http_get(self) -> None:
 
     # block a domain from html_account_info
     if authorized and users_in_path and \
-       '/accountinfo?blockdomain=' in curr_path_str and \
-       '?handle=' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       '/accountinfo?blockdomain=' in self.path and \
+       '?handle=' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -5802,7 +5790,7 @@ def daemon_http_get(self) -> None:
             http_400(self)
             self.server.getreq_busy = False
             return
-        block_domain = curr_path_str.split('/accountinfo?blockdomain=')[1]
+        block_domain = self.path.split('/accountinfo?blockdomain=')[1]
         search_handle = block_domain.split('?handle=')[1]
         search_handle = urllib.parse.unquote_plus(search_handle)
         block_domain = block_domain.split('?handle=')[0]
@@ -5838,9 +5826,9 @@ def daemon_http_get(self) -> None:
 
     # unblock a domain from html_account_info
     if authorized and users_in_path and \
-       '/accountinfo?unblockdomain=' in curr_path_str and \
-       '?handle=' in curr_path_str:
-        nickname = curr_path_str.split('/users/')[1]
+       '/accountinfo?unblockdomain=' in self.path and \
+       '?handle=' in self.path:
+        nickname = self.path.split('/users/')[1]
         if '/' in nickname:
             nickname = nickname.split('/')[0]
         if ':' in nickname:
@@ -5849,7 +5837,7 @@ def daemon_http_get(self) -> None:
             http_400(self)
             self.server.getreq_busy = False
             return
-        block_domain = curr_path_str.split('/accountinfo?unblockdomain=')[1]
+        block_domain = self.path.split('/accountinfo?unblockdomain=')[1]
         search_handle = block_domain.split('?handle=')[1]
         search_handle = urllib.parse.unquote_plus(search_handle)
         block_domain = block_domain.split('?handle=')[0]
@@ -5882,13 +5870,13 @@ def daemon_http_get(self) -> None:
         return
 
     # get the bookmarks timeline for a given person
-    if curr_path_str.endswith('/tlbookmarks') or \
-       '/tlbookmarks?page=' in curr_path_str or \
-       curr_path_str.endswith('/bookmarks') or \
-       '/bookmarks?page=' in curr_path_str:
+    if self.path.endswith('/tlbookmarks') or \
+       '/tlbookmarks?page=' in self.path or \
+       self.path.endswith('/bookmarks') or \
+       '/bookmarks?page=' in self.path:
         if show_bookmarks_timeline(self, authorized,
                                    calling_domain, referer_domain,
-                                   curr_path_str,
+                                   self.path,
                                    self.server.base_dir,
                                    self.server.http_prefix,
                                    self.server.domain,
@@ -5948,11 +5936,11 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # outbox timeline
-    if curr_path_str.endswith('/outbox') or \
-       '/outbox?page=' in curr_path_str:
+    if self.path.endswith('/outbox') or \
+       '/outbox?page=' in self.path:
         if show_outbox_timeline(self, authorized,
                                 calling_domain, referer_domain,
-                                curr_path_str,
+                                self.path,
                                 self.server.base_dir,
                                 self.server.http_prefix,
                                 self.server.domain,
@@ -6015,11 +6003,11 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # get the moderation feed for a moderator
-    if curr_path_str.endswith('/moderation') or \
-       '/moderation?' in curr_path_str:
+    if self.path.endswith('/moderation') or \
+       '/moderation?' in self.path:
         if show_mod_timeline(self, authorized,
                              calling_domain, referer_domain,
-                             curr_path_str,
+                             self.path,
                              self.server.base_dir,
                              self.server.http_prefix,
                              self.server.domain,
@@ -6079,7 +6067,7 @@ def daemon_http_get(self) -> None:
 
     if show_shares_feed(self, authorized,
                         calling_domain, referer_domain,
-                        curr_path_str,
+                        self.path,
                         self.server.base_dir,
                         self.server.http_prefix,
                         self.server.domain,
@@ -6138,7 +6126,7 @@ def daemon_http_get(self) -> None:
 
     if show_following_feed(self, authorized,
                            calling_domain, referer_domain,
-                           curr_path_str,
+                           self.path,
                            self.server.base_dir,
                            self.server.http_prefix,
                            self.server.domain,
@@ -6198,7 +6186,7 @@ def daemon_http_get(self) -> None:
 
     if show_moved_feed(self, authorized,
                        calling_domain, referer_domain,
-                       curr_path_str,
+                       self.path,
                        self.server.base_dir,
                        self.server.http_prefix,
                        self.server.domain,
@@ -6257,7 +6245,7 @@ def daemon_http_get(self) -> None:
 
     if show_inactive_feed(self, authorized,
                           calling_domain, referer_domain,
-                          curr_path_str,
+                          self.path,
                           self.server.base_dir,
                           self.server.http_prefix,
                           self.server.domain,
@@ -6317,7 +6305,7 @@ def daemon_http_get(self) -> None:
 
     if show_followers_feed(self, authorized,
                            calling_domain, referer_domain,
-                           curr_path_str,
+                           self.path,
                            self.server.base_dir,
                            self.server.http_prefix,
                            self.server.domain,
@@ -6378,7 +6366,7 @@ def daemon_http_get(self) -> None:
     if show_featured_collections_feed(self, authorized,
                                       calling_domain,
                                       referer_domain,
-                                      curr_path_str,
+                                      self.path,
                                       self.server.base_dir,
                                       self.server.http_prefix,
                                       self.server.domain,
@@ -6401,7 +6389,7 @@ def daemon_http_get(self) -> None:
     # look up a person
     if show_person_profile(self, authorized,
                            calling_domain, referer_domain,
-                           curr_path_str,
+                           self.path,
                            self.server.base_dir,
                            self.server.http_prefix,
                            self.server.domain,
@@ -6458,9 +6446,9 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # check that a json file was requested
-    if not curr_path_str.endswith('.json'):
+    if not self.path.endswith('.json'):
         if self.server.debug:
-            print('DEBUG: GET Not json: ' + curr_path_str +
+            print('DEBUG: GET Not json: ' + self.path +
                   ' ' + self.server.base_dir)
         http_404(self, 142)
         self.server.getreq_busy = False
@@ -6469,7 +6457,7 @@ def daemon_http_get(self) -> None:
     if not secure_mode(curr_session,
                        proxy_type, False,
                        self.server, self.headers,
-                       curr_path_str):
+                       self.path):
         if self.server.debug:
             print('WARN: Unauthorized GET')
         http_404(self, 143)
@@ -6481,7 +6469,7 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # check that the file exists
-    filename = self.server.base_dir + curr_path_str
+    filename = self.server.base_dir + self.path
 
     if filename == data_dir(self.server.base_dir) + '/passwords':
         print('WARN: attempt to access passwords ' +
@@ -6532,7 +6520,7 @@ def daemon_http_get(self) -> None:
                                 self.server.debug)
     else:
         if self.server.debug or self.server.log_unknown_requests:
-            print('DEBUG: GET Unknown request ' + curr_path_str)
+            print('DEBUG: GET Unknown request ' + self.path)
         http_404(self, 144)
     self.server.getreq_busy = False
 
@@ -6584,11 +6572,10 @@ def _get_referer_domain(self, ua_str: str) -> str:
 def _security_txt(self, ua_str: str, calling_domain: str,
                   referer_domain: str,
                   http_prefix: str, calling_site_timeout: int,
-                  debug: bool,
-                  curr_path_str: str) -> bool:
+                  debug: bool) -> bool:
     """See https://www.rfc-editor.org/rfc/rfc9116
     """
-    if not curr_path_str.startswith('/security.txt'):
+    if not self.path.startswith('/security.txt'):
         return False
     if referer_domain == self.server.domain_full:
         print('security.txt request from self')
@@ -6632,7 +6619,7 @@ def _security_txt(self, ua_str: str, calling_domain: str,
             self.server.security_txt_is_active = False
             return True
     if debug:
-        print('DEBUG: security.txt ' + curr_path_str)
+        print('DEBUG: security.txt ' + self.path)
 
     # If we are in broch mode then don't reply
     if not broch_mode_is_active(self.server.base_dir):
