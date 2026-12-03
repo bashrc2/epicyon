@@ -4355,6 +4355,9 @@ def check_bad_path(path: str, allow_local_network_access: bool):
     # it becomes a whack-a-mole
     permitted_paths: list[str] = (
         '/@', '/about', '/info', '/login', '/signin', '/signup',
+        '/epicyon.css', '/calendar.css', '/blog.css', '/graph.css',
+        '/options.css', '/search.css', '/links.css', '/podcast.css',
+        '/suspended.css', '/follow.css', '/login.css', '/welcome.css',
         '/signon', '/subscription', '/subscribe', '/users/',
         '/actor', '/api/v1/', '/api/v2/', '/health', '/status',
         '/robots.txt', '/.well-known/', '/nodeinfo', '/trust.txt',
@@ -4377,8 +4380,7 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         '/icons/', '/activitypub-tutorial-',
         '/manual-', '/helpimages/', '/avatars/', '/tags/',
         '/labels/', '/tagmaps/', '/security.txt', '/config.json',
-        '/accounts/', '/inbox', '/calendars/', '/members/',
-        '/epicyon.css'
+        '/accounts/', '/inbox', '/calendars/', '/members/'
     )
     if not string_starts_with(path_lower, permitted_paths):
         return True
