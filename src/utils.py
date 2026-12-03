@@ -4300,9 +4300,6 @@ def check_bad_path(path: str, allow_local_network_access: bool):
     """
     path_lower: str = path.lower()
 
-    if path_lower == '/':
-        return False
-
     bad_strings: list[str] = [
         '..', '/.', '%2e%2e', '%252e%252e', '/sftp.', '/sftp-',
         '/statistics', '/config/', 'settings.', 'credentials',
@@ -4354,7 +4351,7 @@ def check_bad_path(path: str, allow_local_network_access: bool):
     # use an allowlist of expected path beginnings, otherwhise
     # it becomes a whack-a-mole
     permitted_paths: list[str] = (
-        '/@', '/about', '/info', '/login', '/signin', '/signup',
+        '/', '/@', '/about', '/info', '/login', '/signin', '/signup',
         '/signon', '/subscription', '/subscribe', '/users/',
         '/actor', '/api/v1/', '/api/v2/', '/health', '/status',
         '/robots.txt', '/.well-known/', '/nodeinfo', '/trust.txt',

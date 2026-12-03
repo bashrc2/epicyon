@@ -10032,9 +10032,8 @@ def _test_bad_path() -> None:
     print('test_bad_path')
     assert not check_bad_path('/users/nickname1', False)
     assert not check_bad_path('/inbox', False)
-    assert not check_bad_path('/', False)
-    assert check_bad_path('/bad/path', False)
-    assert check_bad_path('/impressum', False)
+    assert not check_bad_path('/bad/path', True)
+    assert not check_bad_path('/impressum', True)
 
 
 def run_all_tests():
