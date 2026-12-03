@@ -4319,9 +4319,9 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         return True
 
     bad_endings: list[str] = (
-        '.js', '.ts', '.py', '.php', '.bak', '.env', '.local', '.sh',
-        '.yml', '.yaml', '.rs', '.ru', '.old', '.backup', '~', '.ini',
-        '.db', '.stage', '.prod', '.alfa', '.sql', '.conf', '.hcl',
+        '.json', '.js', '.ts', '.py', '.php', '.bak', '.env', '.local',
+        '.sh', '.yml', '.yaml', '.rs', '.ru', '.old', '.backup', '~',
+        '.ini', '.db', '.stage', '.prod', '.alfa', '.sql', '.conf', '.hcl',
         '.log', '.toml', '.tfvars', '.tfstate', '/env', '.ovpn',
         '.properties', '-s3fs', '.axd', '.tar', '.gz', '.zip', '.config',
         '.save', '_log', '.pem', '.gradle', '.lock', '.rb', '.inc',
