@@ -4377,7 +4377,8 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         '/icons/', '/activitypub-tutorial-',
         '/manual-', '/helpimages/', '/avatars/', '/tags/',
         '/labels/', '/tagmaps/', '/security.txt', '/config.json',
-        '/accounts/', '/inbox', '/calendars/', '/members/'
+        '/accounts/', '/inbox', '/calendars/', '/members/',
+        '/epicyon.css'
     )
     if not string_starts_with(path_lower, permitted_paths):
         return True
