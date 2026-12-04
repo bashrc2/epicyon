@@ -4296,7 +4296,9 @@ def contains_ipv4_address(path: str) -> bool:
 
 
 def check_bad_path(path: str, allow_local_network_access: bool):
-    """for http GET or POST check that the path looks valid
+    """for http GET or POST check that the path looks valid.
+    This acts as an allowlist for paths, so that script kiddie stuff
+    can be rejected at an early stage and not waste any more CPU resource
     """
     path_lower: str = path.lower()
 
