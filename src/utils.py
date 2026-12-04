@@ -4356,7 +4356,7 @@ def check_bad_path(path: str, allow_local_network_access: bool):
     # use an allowlist of expected path beginnings, otherwhise
     # it becomes a whack-a-mole
     permitted_paths: list[str] = (
-        '/@', '/about', '/info', '/login', '/signin', '/signup',
+        '/@', '/%40', '/about', '/info', '/login', '/signin', '/signup',
         '/epicyon.css', '/calendar.css', '/blog.css', '/graph.css',
         '/options.css', '/search.css', '/links.css', '/podcast.css',
         '/suspended.css', '/follow.css', '/login.css', '/welcome.css',
