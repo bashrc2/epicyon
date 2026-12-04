@@ -669,6 +669,8 @@ def daemon_http_get(self) -> None:
                         self.server.debug)
 
     # replace https://domain/@nick with https://domain/users/nick
+    if self.path.startswith('/%40'):
+        self.path = self.path.replace('/%40', '/@')
     if self.path.startswith('/@'):
         self.path = self.path.replace('/@', '/users/')
         # replace https://domain/@nick/statusnumber
