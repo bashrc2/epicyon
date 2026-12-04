@@ -4385,6 +4385,7 @@ def check_bad_path(path: str, allow_local_network_access: bool):
         '/accounts/', '/inbox', '/calendars/', '/members/',
         '/newswire_favicon.ico', '/options-background',
         '/system/accounts/avatars/', '/login-background',
+        '/system/accounts/headers/',
         '/search-background', '/podcast-background',
         '/follow-background', '/shares-background',
         '/calendar-background', '/welcome-background'
