@@ -1193,6 +1193,11 @@ def html_new_post(edit_post_params: {},
         if mentions_handle not in mentions_str:
             mentions_str += mentions_handle + ' '
 
+    # If this is a reply to a public post then the reply should also be public
+    # with no drop down selections
+    if endpoint == 'newpost' and in_reply_to:
+        no_drop_down = True
+
     # build suffixes so that any replies or mentions are
     # preserved when switching between scopes
     dropdown_new_post_suffix = '/newpost'
