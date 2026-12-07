@@ -4325,14 +4325,19 @@ def check_bad_path(path: str, allow_local_network_access: bool):
 
     bad_endings: list[str] = (
         '.json', '.js', '.ts', '.py', '.php', '.bak', '.env', '.local',
-        '.sh', '.yml', '.yaml', '.rs', '.ru', '.old', '.backup', '~',
+        '.sh', '.yml', '.yaml', '.rs', '.ru', '.old', '.backup', '~', '.c',
         '.ini', '.db', '.stage', '.prod', '.alfa', '.sql', '.conf', '.hcl',
         '.log', '.toml', '.tfvars', '.tfstate', '/env', '.ovpn',
         '.properties', '-s3fs', '.axd', '.tar', '.gz', '.zip', '.config',
         '.save', '_log', '.pem', '.gradle', '.lock', '.rb', '.inc',
         '.aspx', '.asa', '.asax', '.kv', '.php7', '/graphql', '.sqlite',
         '.codekit', '.codekit3', '.prisma', '.cfg', '.sdb', '.ppk',
-        '%2eenv', '.action', '.jira', '.do'
+        '%2eenv', '.action', '.jira', '.do', '.doc', '.docx', '.eml',
+        '.msg', '.odt', '.pages', '.rtf', '.tex', '.key', '.xls', '.xlsx',
+        '.mdb', '.odb', '.crypt14', '.apk', '.bat', '.run', '.jar', '.java',
+        '.ipa', '.app', '.bin', '.asp', '.cer', '.cfm', '.csr', '.xhtml',
+        '.crx', '.xpi', '.dll', '.sys', '.drv', '.pkg', '.deb', '.iso',
+        '.lua', '.pl', '.kt', '.cs', '.tmp', '.torrent'
     )
     if string_ends_with(path_lower, bad_endings):
         import_export: bool = False
