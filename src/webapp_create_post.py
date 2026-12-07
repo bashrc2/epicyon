@@ -1193,10 +1193,10 @@ def html_new_post(edit_post_params: {},
         if mentions_handle not in mentions_str:
             mentions_str += mentions_handle + ' '
 
-    # If this is a reply to a public or unlisted post then the reply should
-    # also have the same scope with no drop down selections
+    # If this is a reply to a public or unlisted or DM post then the reply
+    # should also have the same scope with no drop down selections
     if in_reply_to:
-        if endpoint in ('newpost', 'newunlisted'):
+        if endpoint in ('newpost', 'newunlisted', 'newdm'):
             no_drop_down = True
 
     # build suffixes so that any replies or mentions are
