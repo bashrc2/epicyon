@@ -1232,6 +1232,8 @@ In November Eugen Rochko, the original developer and CEO of the Mastodon project
 
 At the FOSDEM conference at the end of January, the Mastodon project announced that its mobile app would by default recommend the geographically closest instance, rather than the "flagship" instance (mastodon.social). The expanding size of the flagship instance had been an issue for the previous few years, making it hard to moderate.
 
+In December version 5.0 of Mastodon included changes to the user interface which were quite unpopular. It was claimed that one of the project's top donors had specifically required that the user interface be changed and that the work be rushed and complete within three months, giving essentially no time for input from user community.
+
 ### Fediverse culture shock
 This is what happens when someone has only had a presence within large corporate sites, such as the website formerly known as Twitter or Facebook, and then moves to a federated system on the open internet.
 
