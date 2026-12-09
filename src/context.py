@@ -30,7 +30,7 @@ VALID_CONTEXTS: list[str] = (
     "*/ns/privacyHeaders",
     "https://w3id.org/fep/*",
     "https://gotosocial.org/ns",
-    "https://app.wafrn.net/contexts/litepub-wafrn-*"
+    "*/contexts/litepub-wafrn-*"
 )
 
 
