@@ -273,7 +273,8 @@ def contains_suspicious_headers(headers: {}) -> bool:
 
     headers_str = str(headers)
     sus_strings: list[str] = (
-        '../../', '.php/', 'index.php', 'passwd=', 'PHPSESSID', '.local/'
+        '../../', '.php/', 'index.php', 'passwd=', 'PHPSESSID', '.local/',
+        'bissa_cve_boundary', 'WebKitFormBoundaryx8jO2'
     )
     if string_contains(headers_str, sus_strings):
         return True
