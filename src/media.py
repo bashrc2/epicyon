@@ -293,8 +293,11 @@ def replace_you_tube(post_json_object: {}, replacement_domain: str,
     """
     for silo_domain in ('www.youtube.com', 'youtu.be',
                         'm.youtube.com', 'youtube.com'):
+        replace_dom = replacement_domain
+        if silo_domain == 'youtu.be':
+            replace_dom = replacement_domain + '/watch?v='
         _replace_silo_domain(post_json_object, silo_domain,
-                             replacement_domain, system_language)
+                             replace_dom, system_language)
 
 
 def replace_twitter(post_json_object: {}, replacement_domain: str,

@@ -377,10 +377,13 @@ def html_podcast_episode(translate: {},
             if '/' + silo_domain not in link_url:
                 if '.' + silo_domain not in link_url:
                     continue
+            replace_dom = yt_replace_domain
+            if silo_domain == 'youtu.be':
+                replace_dom = yt_replace_domain + '/watch?v='
             link_url = link_url.replace('/' + silo_domain,
-                                        '/' + yt_replace_domain)
+                                        '/' + replace_dom)
             link_url = link_url.replace('.' + silo_domain,
-                                        '.' + yt_replace_domain)
+                                        '.' + replace_dom)
 
     podcast_str += html_keyboard_navigation(text_mode_banner, {}, {},
                                             None, None, None, False)
