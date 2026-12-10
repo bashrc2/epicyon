@@ -291,8 +291,10 @@ def replace_you_tube(post_json_object: {}, replacement_domain: str,
     """Replace YouTube with a replacement domain
     This denies Google some, but not all, tracking data
     """
-    _replace_silo_domain(post_json_object, 'youtube.com',
-                         replacement_domain, system_language)
+    for silo_domain in ('www.youtube.com', 'youtu.be',
+                        'm.youtube.com', 'youtube.com'):
+        _replace_silo_domain(post_json_object, silo_domain,
+                             replacement_domain, system_language)
 
 
 def replace_twitter(post_json_object: {}, replacement_domain: str,

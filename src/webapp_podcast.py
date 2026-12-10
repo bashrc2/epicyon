@@ -372,7 +372,8 @@ def html_podcast_episode(translate: {},
 
     # substitute YouTube domain
     if yt_replace_domain:
-        for silo_domain in ('www.youtube.com', 'youtube.com'):
+        for silo_domain in ('www.youtube.com', 'youtu.be',
+                            'm.youtube.com', 'youtube.com'):
             if '/' + silo_domain not in link_url:
                 if '.' + silo_domain not in link_url:
                     continue
