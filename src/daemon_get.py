@@ -1834,7 +1834,8 @@ def daemon_http_get(self) -> None:
                                      self.server.session_yggdrasil,
                                      self.server.http_prefix,
                                      self.server.debug,
-                                     self.server.mitm_servers)
+                                     self.server.mitm_servers,
+                                     self.server.yt_replace_domain)
             if html_str:
                 msg = html_str.encode('utf-8')
                 msglen = len(msg)

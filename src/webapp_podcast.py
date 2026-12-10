@@ -338,7 +338,8 @@ def html_podcast_episode(translate: {},
                          session, session_onion, session_i2p,
                          session_yggdrasil,
                          http_prefix: str, debug: bool,
-                         mitm_servers: []) -> str:
+                         mitm_servers: [],
+                         yt_replace_domain: str) -> str:
     """Returns html for a podcast episode, an item from the newswire
     """
     css_filename: str = base_dir + '/epicyon-podcast.css'
@@ -368,6 +369,17 @@ def html_podcast_episode(translate: {},
         image_url = podcast_properties['image']
 
     link_url: str = newswire_item[1]
+
+    # substitute YouTube domain
+    if yt_replace_domain:
+        for silo_domain in ('www.youtube.com', 'youtube.com'):
+            if '/' + silo_domain not in link_url:
+                if '.' + silo_domain not in link_url:
+                    continue
+            link_url = link_url.replace('/' + silo_domain,
+                                        '/' + yt_replace_domain)
+            link_url = link_url.replace('.' + silo_domain,
+                                        '.' + yt_replace_domain)
 
     podcast_str += html_keyboard_navigation(text_mode_banner, {}, {},
                                             None, None, None, False)
