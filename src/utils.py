@@ -1533,7 +1533,7 @@ def get_user_paths() -> []:
             '/federation/user/', '/.ghost/activitypub/users/',
             '/activitypub/', '/actors/', '/snac/', '/@/', '/~/',
             '/fediverse/blog/', '/user/', '/@', '/api/collections/',
-            '/feed/', '/actor/', '/ap/', '/ap/users/')
+            '/feed/', '/actor/', '/ap/', '/ap/users/', '/fedi/')
 
 
 def get_group_paths() -> []:
