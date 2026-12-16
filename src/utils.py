@@ -315,6 +315,7 @@ def get_content_from_post(post_json_object: {}, system_language: str,
         # handle quote posts FEP-dd4b, where there is no content within object
         if (content_type != 'content' or
             ('content' in this_post_json['object'] or
+             'contentUrl' in this_post_json['object'] or
              'contentMap' in this_post_json['object'])):
             this_post_json = post_json_object['object']
     map_dict: str = content_type + 'Map'
@@ -357,6 +358,15 @@ def get_content_from_post(post_json_object: {}, system_language: str,
             content = this_post_json[content_type]
             content = replace_strings(content, replacements)
             content = remove_markup_tag(content, 'pre')
+
+    # https://codeberg.org/fediverse/fep/src/branch/main/fep/ae51/fep-ae51.md
+    if not content:
+        if this_post_json.get('contentUrl'):
+            if isinstance(this_post_json['contentUrl'], str):
+                content_url: str = this_post_json['contentUrl']
+                if resembles_url(content_url):
+                    content = content_url
+
     return standardize_text(content)
 
 

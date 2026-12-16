@@ -157,6 +157,10 @@ def show_instance_actor(self, calling_domain: str,
         {
             'href': 'https://w3id.org/fep/6757',
             'name': 'FEP-6757: Content License Metadata in ActivityPub'
+        },
+        {
+            'href': 'https://w3id.org/fep/ae51',
+            'name': 'FEP-ae51: Content URL for ActivityPub Objects'
         }
     ]
     actor_json['preferredUsername'] = domain_full
