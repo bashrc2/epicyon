@@ -3118,11 +3118,11 @@ def _inbox_quota_exceeded(queue: {}, queue_filename: str,
                 if has_object_dict(queue_post_json):
                     if queue_post_json['object'].get('id'):
                         queue_post_id = str(queue_post_json['object']['id'])
-                        queue_post_id = remove_id_ending(queue_post_id)
                 else:
                     if queue_post_json.get('id'):
                         queue_post_id = str(queue_post_json['id'])
-                        queue_post_id = remove_id_ending(queue_post_id)
+                if queue_post_id:
+                    queue_post_id = remove_id_ending(queue_post_id)
                 print('Queue: Quota per min - Maximum posts for ' +
                       post_domain + ' reached (' +
                       str(domain_max_posts_per_min) + ') ' +
