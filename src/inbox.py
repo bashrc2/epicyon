@@ -3112,9 +3112,21 @@ def _inbox_quota_exceeded(queue: {}, queue_filename: str,
             domain_max_posts_per_min = max(domain_max_posts_per_min, 5)
             if quotas_per_min['domains'][post_domain] > \
                domain_max_posts_per_min:
+                # get the id of the post
+                queue_post_id = ''
+                queue_post_json = queue_json['post']
+                if has_object_dict(queue_post_json):
+                    if queue_post_json['object'].get('id'):
+                        queue_post_id = str(queue_post_json['object']['id'])
+                        queue_post_id = remove_id_ending(queue_post_id)
+                else:
+                    if queue_post_json.get('id'):
+                        queue_post_id = str(queue_post_json['id'])
+                        queue_post_id = remove_id_ending(queue_post_id)
                 print('Queue: Quota per min - Maximum posts for ' +
                       post_domain + ' reached (' +
-                      str(domain_max_posts_per_min) + ')')
+                      str(domain_max_posts_per_min) + ') ' +
+                      queue_post_id)
                 if queue:
                     ex_text = \
                         'EX: _inbox_quota_exceeded unable to delete 2 ' + \
