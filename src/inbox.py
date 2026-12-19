@@ -3109,8 +3109,7 @@ def _inbox_quota_exceeded(queue: {}, queue_filename: str,
         if quotas_per_min['domains'].get(post_domain):
             domain_max_posts_per_min = \
                 int(domain_max_posts_per_day / (24 * 60))
-            if domain_max_posts_per_min < 5:
-                domain_max_posts_per_min = 5
+            domain_max_posts_per_min = max(domain_max_posts_per_min, 5)
             if quotas_per_min['domains'][post_domain] > \
                domain_max_posts_per_min:
                 print('Queue: Quota per min - Maximum posts for ' +
