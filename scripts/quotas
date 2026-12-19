@@ -10,4 +10,4 @@ if [ ! -d /etc/${dir_name} ]; then
 	fi
 fi
 
-journalctl -u ${dir_name} | grep "Quota"
+journalctl -u ${dir_name} | grep "Quota\|inbox_quota_exceeded"
