@@ -648,11 +648,17 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
             return None
         original_post_id = remove_id_ending(post_json_object['id'])
 
+    # ignore tombstones
+    if is_tombstone(post_json_object):
+        if original_post_id:
+            print('REJECT: tombstone ' + original_post_id)
+        return None
+
     curr_time = date_utcnow()
 
     # if the post has a published or updated date, make sure that it was
     # published recently so that the http signature could pass
-    if is_note_or_article(post_json_object) or is_tombstone(post_json_object):
+    if is_note_or_article(post_json_object):
         post_published = get_updated_date(post_json_object)
         if not post_published:
             post_published = get_published_date(post_json_object)
