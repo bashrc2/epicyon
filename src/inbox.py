@@ -649,6 +649,8 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
         original_post_id = remove_id_ending(post_json_object['id'])
 
     # ignore tombstones
+    # This is because instances clearing old posts can blast out many
+    # tombstones at a fast rate, effectively a denial of service
     if is_tombstone(post_json_object):
         if original_post_id:
             print('REJECT: tombstone ' + original_post_id)
