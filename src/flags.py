@@ -762,3 +762,18 @@ def is_note_or_article(post_json_object: {}) -> bool:
     if post_obj['type'] in ('Note', 'Article'):
         return True
     return False
+
+
+def is_tombstone(post_json_object: {}) -> bool:
+    """Is the given post a Tombstone Delete?
+    """
+    post_obj = post_json_object
+    if has_object_dict(post_json_object):
+        post_obj = post_json_object['object']
+    if not post_obj.get('type'):
+        return False
+    if not isinstance(post_obj['type'], str):
+        return False
+    if post_obj['type'] == 'Tombstone':
+        return True
+    return False

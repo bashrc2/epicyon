@@ -24,6 +24,7 @@ from src.flags import has_group_type
 from src.flags import is_quote_toot
 from src.flags import url_permitted
 from src.flags import is_note_or_article
+from src.flags import is_tombstone
 from src.quote import quote_toots_allowed
 from src.mitm import save_mitm_servers
 from src.timeFunctions import date_utcnow
@@ -651,7 +652,7 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
 
     # if the post has a published or updated date, make sure that it was
     # published recently so that the http signature could pass
-    if is_note_or_article(post_json_object):
+    if is_note_or_article(post_json_object) or is_tombstone(post_json_object):
         post_published = get_updated_date(post_json_object)
         if not post_published:
             post_published = get_published_date(post_json_object)
