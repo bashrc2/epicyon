@@ -13,6 +13,7 @@ from src.threads import thread_with_trace
 from src.threads import begin_thread
 from src.outbox import post_message_to_outbox
 from src.city import get_spoofed_city
+from src.httpcodes import http_200
 from src.httpcodes import http_404
 from src.httpcodes import http_503
 from src.httpcodes import http_400
@@ -48,6 +49,7 @@ from src.utils import has_actor
 from src.utils import resembles_url
 from src.flags import local_only_is_local
 from src.flags import is_system_account
+from src.flags import is_tombstone
 from src.cache import check_for_changed_actor
 from src.cache import get_person_from_cache
 from src.website import get_website
@@ -244,6 +246,17 @@ def update_inbox_queue(self, nickname: str, message_json: {},
                        message_bytes: str, debug: bool) -> int:
     """Update the inbox queue with an incoming post
     """
+    if debug:
+        print('INBOX: checking for tombstones')
+    if is_tombstone(message_json):
+        # This is because instances clearing old posts can blast out many
+        # tombstones at a fast rate, effectively a denial of service
+        http_200(self)
+        if message_json.get('id'):
+            print('REJECT: tombstone 1 ' + str(message_json['id']))
+        self.server.postreq_busy = False
+        return 4
+
     if debug:
         print('INBOX: checking inbox queue restart')
     if self.server.restart_inbox_queue_in_progress:

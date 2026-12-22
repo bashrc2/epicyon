@@ -653,7 +653,7 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
     # tombstones at a fast rate, effectively a denial of service
     if is_tombstone(post_json_object):
         if original_post_id:
-            print('REJECT: tombstone ' + original_post_id)
+            print('REJECT: tombstone 2 ' + original_post_id)
         return None
 
     curr_time = date_utcnow()
