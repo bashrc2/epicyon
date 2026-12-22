@@ -297,6 +297,7 @@ def replace_you_tube(post_json_object: {}, replacement_domain: str,
                         'm.youtube.com', 'youtube.com'):
         replace_dom = replacement_domain
         if silo_domain == 'youtu.be':
+            silo_domain = silo_domain + '/'
             replace_dom = replacement_domain + '/watch?v='
         _replace_silo_domain(post_json_object, silo_domain,
                              replace_dom, system_language)
