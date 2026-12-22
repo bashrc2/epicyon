@@ -252,7 +252,7 @@ def update_inbox_queue(self, nickname: str, message_json: {},
         # This is because instances clearing old posts can blast out many
         # tombstones at a fast rate, effectively a denial of service
         http_200(self)
-        if message_json.get('id'):
+        if debug and message_json.get('id'):
             print('REJECT: tombstone 1 ' + str(message_json['id']))
         self.server.postreq_busy = False
         return 4
