@@ -2017,11 +2017,12 @@ def receive_delete(handle: str, base_dir: str,
         return _receive_delete_feature_authorization(handle, base_dir,
                                                      http_prefix, domain,
                                                      message_json, debug)
+    delete_url = message_json['object']
     domain_full = get_full_domain(domain, port)
     delete_prefix = http_prefix + '://' + domain_full + '/'
     actor_url = get_actor_from_post(message_json)
     if (not allow_deletion and
-        (not message_json['object'].startswith(delete_prefix) or
+        (not delete_url.startswith(delete_prefix) or
          not actor_url.startswith(delete_prefix))):
         if debug:
             print('DEBUG: delete not permitted from other instances')
@@ -2036,19 +2037,19 @@ def receive_delete(handle: str, base_dir: str,
                   '"users" or "profile" missing from actor in ' +
                   message_json['type'])
         return False
-    if '/statuses/' not in message_json['object']:
+    if '/statuses/' not in delete_url:
         if debug:
             print('DEBUG: "statuses" missing from object in ' +
                   message_json['type'])
         return False
-    if actor_url not in message_json['object']:
+    if actor_url not in delete_url:
         if debug:
             print('DEBUG: actor is not the owner of the post to be deleted')
     handle_dir = acct_handle_dir(base_dir, handle)
     if not is_a_dir(handle_dir):
         print('DEBUG: unknown recipient of like - ' + handle)
     # if this post in the outbox of the person?
-    message_id = remove_id_ending(message_json['object'])
+    message_id = remove_id_ending(delete_url)
     remove_moderation_post_from_index(base_dir, message_id, debug)
     handle_nickname = handle.split('@')[0]
     handle_domain = handle.split('@')[1]
