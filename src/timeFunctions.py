@@ -246,6 +246,22 @@ def get_published_date(post_json_object: {}) -> str:
     return published
 
 
+def get_updated_date(post_json_object: {}) -> str:
+    """Returns the updated date on the given post
+    """
+    updated = None
+    if post_json_object.get('updated'):
+        updated = post_json_object['updated']
+    elif has_object_dict(post_json_object):
+        if post_json_object['object'].get('updated'):
+            updated = post_json_object['object']['updated']
+    if not updated:
+        return None
+    if not isinstance(updated, str):
+        return None
+    return updated
+
+
 def get_current_time_int() -> int:
     """Returns the current time as an integer
     """

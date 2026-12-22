@@ -29,6 +29,8 @@ from src.timeFunctions import date_utcnow
 from src.timeFunctions import date_epoch
 from src.timeFunctions import get_account_timezone
 from src.timeFunctions import get_current_time_int
+from src.timeFunctions import get_published_date
+from src.timeFunctions import get_updated_date
 from src.utils import is_yggdrasil_address
 from src.utils import get_mutuals_of_person
 from src.utils import harmless_markup
@@ -105,6 +107,7 @@ from src.posts import send_signed_json
 from src.posts import send_to_followers_thread
 from src.posts import post_allow_comments
 from src.posts import valid_post_content
+from src.posts import seconds_between_published
 from src.webapp_post import individual_post_as_html
 from src.question import is_vote
 from src.media import replace_you_tube
@@ -644,6 +647,26 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
         original_post_id = remove_id_ending(post_json_object['id'])
 
     curr_time = date_utcnow()
+
+    # if the post has a published or updated date, make sure that it was
+    # published recently so that the http signature could pass
+    post_published = get_updated_date(post_json_object)
+    if not post_published:
+        post_published = get_published_date(post_json_object)
+    if post_published:
+        curr_time_str: str = curr_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+        time_diff_seconds: int = \
+            seconds_between_published(post_published, curr_time_str)
+        # the published and signature date should be within 12 hours
+        # for the http signature check to pass
+        # This is longer than 12 hours, but could be a retry
+        max_time_diff_seconds: int = 60 * 60 * 24
+        if time_diff_seconds > max_time_diff_seconds:
+            # post is too old
+            time_diff_days: int = int(time_diff_seconds / (60 * 60 * 24))
+            print('REJECT: post is too old ' + post_published + ' ' +
+                  str(time_diff_days) + ' days')
+            return None
 
     post_id = None
     published: str = ''
