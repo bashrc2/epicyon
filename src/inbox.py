@@ -3152,7 +3152,7 @@ def _inbox_quota_exceeded(queue: {}, queue_filename: str,
                 print('Queue: Quota per min - Maximum posts for ' +
                       post_domain + ' reached (' +
                       str(domain_max_posts_per_min) + ') ' +
-                      queue_post_id + ' ' + str(queue_post_json))
+                      queue_post_id)
                 if queue:
                     ex_text = \
                         'EX: _inbox_quota_exceeded unable to delete 2 ' + \
@@ -3195,8 +3195,7 @@ def _inbox_quota_exceeded(queue: {}, queue_filename: str,
                 print('Queue: Quota account posts per min -' +
                       ' Maximum posts for ' +
                       post_handle + ' reached (' +
-                      str(account_max_posts_per_min) + ') ' +
-                      str(queue_json['post']))
+                      str(account_max_posts_per_min) + ')')
                 if queue:
                     ex_text = \
                         'EX: _inbox_quota_exceeded unable to delete 4 ' + \
