@@ -23,6 +23,7 @@ from src.flags import is_group_account
 from src.flags import has_group_type
 from src.flags import is_quote_toot
 from src.flags import url_permitted
+from src.flags import is_note_or_article
 from src.quote import quote_toots_allowed
 from src.mitm import save_mitm_servers
 from src.timeFunctions import date_utcnow
@@ -650,23 +651,25 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
 
     # if the post has a published or updated date, make sure that it was
     # published recently so that the http signature could pass
-    post_published = get_updated_date(post_json_object)
-    if not post_published:
-        post_published = get_published_date(post_json_object)
-    if post_published:
-        curr_time_str: str = curr_time.strftime("%Y-%m-%dT%H:%M:%SZ")
-        time_diff_seconds: int = \
-            seconds_between_published(post_published, curr_time_str)
-        # the published and signature date should be within 12 hours
-        # for the http signature check to pass
-        # This is longer than 12 hours, but could be a retry over a few days
-        max_time_diff_seconds: int = 60 * 60 * 24 * 7
-        if time_diff_seconds > max_time_diff_seconds:
-            # post is too old
-            time_diff_days: int = int(time_diff_seconds / (60 * 60 * 24))
-            print('REJECT: post is too old ' + post_published + ' ' +
-                  str(time_diff_days) + ' days')
-            return None
+    if is_note_or_article(post_json_object):
+        post_published = get_updated_date(post_json_object)
+        if not post_published:
+            post_published = get_published_date(post_json_object)
+        if post_published:
+            curr_time_str: str = curr_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+            time_diff_seconds: int = \
+                seconds_between_published(post_published, curr_time_str)
+            # the published and signature date should be within 12 hours
+            # for the http signature check to pass
+            # This is longer than 12 hours, but could be a retry over a
+            # few days
+            max_time_diff_seconds: int = 60 * 60 * 24 * 7
+            if time_diff_seconds > max_time_diff_seconds:
+                # post is too old
+                time_diff_days: int = int(time_diff_seconds / (60 * 60 * 24))
+                print('REJECT: post is too old ' + post_published + ' ' +
+                      str(time_diff_days) + ' days')
+                return None
 
     post_id = None
     published: str = ''

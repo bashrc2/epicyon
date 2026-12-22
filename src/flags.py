@@ -747,3 +747,18 @@ def is_moderator(base_dir: str, nickname: str) -> bool:
         if moderator == nickname:
             return True
     return False
+
+
+def is_note_of_article(post_json_object: {}) -> bool:
+    """Is the given post a Note or Article type?
+    """
+    post_obj = post_json_object
+    if has_object_dict(post_json_object):
+        post_obj = post_json_object['object']
+    if not post_obj.get('type'):
+        return False
+    if not isinstance(post_obj['type'], str):
+        return False
+    if post_obj['type'] in ('Note', 'Article'):
+        return True
+    return False
