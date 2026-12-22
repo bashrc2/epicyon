@@ -2013,6 +2013,45 @@ def receive_delete(handle: str, base_dir: str,
         return False
     if debug:
         print('DEBUG: Delete activity arrived')
+    if has_object_dict(message_json):
+        if message_json['object'].get('type') and \
+           message_json['object'].get('id'):
+            if isinstance(message_json['object']['type'], str) and \
+               isinstance(message_json['object']['id'], str):
+                if message_json['object']['type'] == 'Tombstone':
+                    delete_url = message_json['id']
+                    domain_full = get_full_domain(domain, port)
+                    delete_prefix = http_prefix + '://' + domain_full + '/'
+                    actor_url = get_actor_from_post(message_json)
+                    if (not allow_deletion and
+                        (not delete_url.startswith(delete_prefix) or
+                         not actor_url.startswith(delete_prefix))):
+                        return False
+                    if delete_url.startswith(delete_prefix):
+                        # Don't accept tombstone posts on this instance
+                        return True
+                    message_id = remove_id_ending(delete_url)
+                    remove_moderation_post_from_index(base_dir, message_id,
+                                                      debug)
+                    handle_nickname = handle.split('@')[0]
+                    handle_domain = handle.split('@')[1]
+                    post_filename = locate_post(base_dir, handle_nickname,
+                                                handle_domain, message_id)
+                    if not post_filename:
+                        if debug:
+                            print('DEBUG: ' +
+                                  'delete tombstone post not found in ' +
+                                  'inbox or outbox')
+                            print(message_id)
+                        return True
+                    delete_post(base_dir, http_prefix, handle_nickname,
+                                handle_domain, post_filename, debug,
+                                recent_posts_cache, True)
+                    if debug:
+                        print('DEBUG: tombstone post deleted - ' +
+                              post_filename)
+                    return True
+
     if not has_object_string(message_json, debug):
         return _receive_delete_feature_authorization(handle, base_dir,
                                                      http_prefix, domain,
