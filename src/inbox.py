@@ -659,8 +659,8 @@ def save_post_to_inbox_queue(base_dir: str, http_prefix: str,
             seconds_between_published(post_published, curr_time_str)
         # the published and signature date should be within 12 hours
         # for the http signature check to pass
-        # This is longer than 12 hours, but could be a retry
-        max_time_diff_seconds: int = 60 * 60 * 24
+        # This is longer than 12 hours, but could be a retry over a few days
+        max_time_diff_seconds: int = 60 * 60 * 24 * 7
         if time_diff_seconds > max_time_diff_seconds:
             # post is too old
             time_diff_days: int = int(time_diff_seconds / (60 * 60 * 24))
