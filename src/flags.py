@@ -749,7 +749,7 @@ def is_moderator(base_dir: str, nickname: str) -> bool:
     return False
 
 
-def is_note_of_article(post_json_object: {}) -> bool:
+def is_note_or_article(post_json_object: {}) -> bool:
     """Is the given post a Note or Article type?
     """
     post_obj = post_json_object
